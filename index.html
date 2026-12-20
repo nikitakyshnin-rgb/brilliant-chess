@@ -183,6 +183,7 @@ select{display:none!important}
 <div id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <script src="chess.js"></script>
 <script src="sfsrc.js"></script>
+<script src="store.js"></script>
 <script>
 // ---------- Языки ----------
 let lang = 'ru';
@@ -214,6 +215,7 @@ const EN = {
   'ур.': 'lvl', 'Stockfish оценивает…': 'Stockfish is rating…', 'точность': 'accuracy',
   'Свои эдиты': 'Your edits', 'Эдит при мате': 'Edit on checkmate', 'Эдит стримера': "Streamer's edit", 'Мой эдит': 'My edit', 'Случайный из всех': 'Random from all',
   'Добавить свой эдит (видео)': 'Add your own edit (video)', 'Удалить': 'Remove',
+  'Своих эдитов пока нет. Добавленные сохранятся в этом браузере.': 'No edits of your own yet. Added edits are saved in this browser.',
   'Своих эдитов пока нет. Они живут до перезагрузки страницы.': 'No edits of your own yet. They stay until the page is reloaded.',
   '(ход ферзём)': '(queen move)', '(ход ладьёй)': '(rook move)', '(другие фигуры)': '(other pieces)',
 };
@@ -264,7 +266,41 @@ const $ = id => document.getElementById(id);
 const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value });
 
 // ---------- Звук ----------
-const snd = n => { const a = new Audio('a/' + n + '.mp3'); a.preload = 'auto'; return a; };
+// Звуки: Web Audio (мгновенно и без блокировок), если не вышло — обычный <audio>
+let actx = null; const BUF = {};
+class Snd {
+  constructor(name) { this.name = name; this.el = new Audio('a/' + name + '.mp3'); this.el.preload = 'auto'; this.src = null; this._pl = false; this._end = false; this.ls = []; }
+  get buf() { return actx && BUF[this.name]; }
+  get paused() { return this.buf ? !this._pl : this.el.paused; }
+  get ended() { return this.buf ? this._end : this.el.ended; }
+  get duration() { return this.buf ? BUF[this.name].duration : this.el.duration; }
+  set currentTime(v) { try { this.el.currentTime = v; } catch (e) {} }
+  set muted(v) { this.el.muted = v; }
+  play() {
+    if (this.buf) {
+      this.pause();
+      if (actx.state !== 'running') actx.resume();
+      const s = actx.createBufferSource(); s.buffer = BUF[this.name]; s.connect(actx.destination);
+      s.onended = () => { if (this.src === s) { this.src = null; this._pl = false; this._end = true; this.ls.forEach(f => f()); } };
+      this.src = s; this._pl = true; this._end = false; s.start(); return Promise.resolve();
+    }
+    return this.el.play();
+  }
+  pause() { if (this.src) { const s = this.src; this.src = null; try { s.stop(); } catch (e) {} } this._pl = false; this.el.pause(); }
+  addEventListener(ev, f) { if (ev === 'ended') { this.ls.push(f); this.el.addEventListener('ended', f); } }
+  removeEventListener(ev, f) { this.ls = this.ls.filter(x => x !== f); this.el.removeEventListener(ev, f); }
+}
+const snd = n => new Snd(n);
+function initAudio() {
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { actx = null; return; }
+  const all = [...Object.values(SND), ...Object.values(S)];
+  all.forEach(a => {
+    if (BUF[a.name]) return;
+    fetch('a/' + a.name + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)))
+      .then(b => BUF[a.name] = b).catch(() => {});
+  });
+}
+document.addEventListener('pointerdown', () => { if (actx && actx.state !== 'running') actx.resume(); }, true);
 const S = { move: snd('move-self'), capture: snd('capture'), check: snd('move-check'), castle: snd('castle'), promote: snd('promote'), end: snd('game-end') };
 const SND = {}; ['scream', 'witty_haa', 'witty_yes', 'witty_ahh', 'levy1', 'levy2', 'levy3', 'levy_br', 'levy_queen', 'levy_rook', 'levy_oh', 'levy_what', 'levy_uhoh'].forEach(n => SND[n] = snd(n));
 const STREAMERS = {
@@ -392,6 +428,25 @@ function botMove() {
   const g = gen; if (!bot && engineOK !== false) bot = Engine();
   if (!bot || engineOK === false) return simpleBot();
   const B0 = curBot();
+  if (B0.style === 'dumb' && bot && engineOK !== false) {
+    // «Чтобы сыграть все неправильные ходы, надо знать все правильные»: Stockfish оценивает каждый ход, Mitens берёт худший
+    thinking(true);
+    const ply0 = game.history().length, n = game.moves().length; const sc = {};
+    bot.run(['setoption name Skill Level value 20', 'setoption name MultiPV value ' + Math.max(1, n), 'position fen ' + game.fen(), 'go depth 7 movetime 1500'], l => {
+      if (l.startsWith('info') && l.includes(' pv ') && l.includes('multipv')) { const v = parseScore(l); if (v !== null) sc[l.split(' pv ')[1].split(' ')[0]] = v; }
+      if (l.startsWith('bestmove')) return sc;
+    }).then(sc => {
+      bot.send('setoption name MultiPV value 1');
+      thinking(false);
+      if (g !== gen || game.game_over() || game.history().length !== ply0) return;
+      let worst = null, wv = Infinity;
+      Object.entries(sc).forEach(([mv, v]) => { v += Math.random() * 20; if (v < wv) { wv = v; worst = mv; } });
+      busy = false;
+      if (!worst) { const m = dumbMove(); return doMove({ from: m.from, to: m.to, promotion: 'q' }); }
+      setTimeout(() => { if (g === gen) doMove({ from: worst.slice(0, 2), to: worst.slice(2, 4), promotion: worst[4] || 'q' }); }, 200);
+    });
+    return;
+  }
   if (B0.style === 'dumb' || (B0.style === 'engine' && Math.random() < eloParams(B0.elo).rand)) {
     // слабые боты иногда делают случайный ход, Mitens — всегда худший
     thinking(true);
@@ -407,7 +462,7 @@ function botMove() {
   thinking(true);
   const ply0 = game.history().length;
   setTimeout(() => { if (g === gen && game.history().length === ply0 && busy) { engineOK = false; engStatus(); } }, 12000);
-  bot.run(['setoption name Skill Level value ' + skill, 'position fen ' + game.fen(), `go depth ${depth} movetime ${mt}`],
+  bot.run(['setoption name MultiPV value 1', 'setoption name Skill Level value ' + skill, 'position fen ' + game.fen(), `go depth ${depth} movetime ${mt}`],
     l => l.startsWith('bestmove') ? l.split(' ')[1] : undefined
   ).then(mv => {
     thinking(false);
@@ -643,11 +698,11 @@ function mitSay(kind) {
 const myEdits = []; // {name, url}
 function renderMyEdits() {
   const el = $('myEdits'); el.innerHTML = '';
-  if (!myEdits.length) { el.textContent = T('Своих эдитов пока нет. Они живут до перезагрузки страницы.'); return; }
+  if (!myEdits.length) { el.textContent = T(window.EditStore ? 'Своих эдитов пока нет. Добавленные сохранятся в этом браузере.' : 'Своих эдитов пока нет. Они живут до перезагрузки страницы.'); return; }
   myEdits.forEach((e, i) => {
     const d = document.createElement('div'); const n = document.createElement('span'); n.textContent = e.name;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = T('Удалить');
-    x.onclick = () => { URL.revokeObjectURL(e.url); myEdits.splice(i, 1); renderMyEdits(); };
+    x.onclick = () => { URL.revokeObjectURL(e.url); myEdits.splice(i, 1); if (window.EditStore && e.id !== undefined) EditStore.remove(e.id).catch(() => {}); renderMyEdits(); };
     d.append(n, x); el.appendChild(d);
   });
 }
@@ -857,6 +912,7 @@ $('undo').onclick = () => {
 };
 $('mute').onclick = e => { muted = !muted; e.target.textContent = T('Звук: ' + (muted ? 'выкл' : 'вкл')); };
 $('go').onclick = () => {
+  initAudio();
   [...Object.values(SND), ...Object.values(S)].forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
   const v = $('edit'); v.muted = true; v.play().then(() => { v.pause(); v.currentTime = 0; v.muted = false; }).catch(() => { v.muted = false; });
   $('start').style.display = 'none';
@@ -906,11 +962,19 @@ function endDemo() {
 $('demo').onclick = runDemo;
 $('addEdit').onclick = () => $('editFile').click();
 $('editFile').onchange = e => {
-  [...e.target.files].forEach(f => myEdits.push({ name: f.name, url: URL.createObjectURL(f) }));
+  [...e.target.files].forEach(f => {
+    const item = { name: f.name, url: URL.createObjectURL(f) }; myEdits.push(item);
+    if (window.EditStore) EditStore.add(f.name, f).then(id => { item.id = id; }).catch(() => {});
+  });
   e.target.value = ''; renderMyEdits();
   if (myEdits.length && $('editSrc').value === 'streamer') { $('editSrc').value = 'mine'; $('editSrc')._upd && $('editSrc')._upd(); }
 };
 renderMyEdits();
+if (window.EditStore) EditStore.all().then(list => {
+  list.forEach(r => myEdits.push({ id: r.id, name: r.name, url: URL.createObjectURL(r.blob) }));
+  renderMyEdits();
+  if (myEdits.length && $('editSrc').value === 'streamer') { $('editSrc').value = 'mine'; $('editSrc')._upd && $('editSrc')._upd(); }
+}).catch(() => {});
 
 // ---------- Свои кнопки выбора вместо выпадающих списков ----------
 const PICK_ICONS = { wCls: 1, bCls: 1, botSel: 1 };
