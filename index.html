@@ -759,7 +759,9 @@ function doMove(m) {
 
 function showMate() {
   const winner = game.turn() === 'w' ? 'Чёрные' : 'Белые';
-  $('mateTxt').textContent = lang === 'en' ? 'CHECKMATE!! ' + T(winner) + ' wins' : 'МАТ!! ' + winner + ' победили';
+  const finalMove = game.history({ verbose: true }).slice(-1)[0];
+  const moveTag = finalMove ? ' · ' + finalMove.san : '';
+  $('mateTxt').textContent = (lang === 'en' ? 'CHECKMATE!! ' + T(winner) + ' wins' : 'МАТ!! ' + winner + ' победили') + moveTag;
   stopScreams();
   const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
   const ed = pickEdit(st);
