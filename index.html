@@ -74,6 +74,18 @@ select{background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:9px;font
 @keyframes mateSquarePulse{from{filter:brightness(1);box-shadow:inset 0 0 8px rgba(38,194,163,.55)}to{filter:brightness(1.9);box-shadow:inset 0 0 26px rgba(38,194,163,1),0 0 24px rgba(38,194,163,1)}}
 @media(prefers-reduced-motion:reduce){#mate:before,#mate:after,#mate .t,#mate.mate-cinematic video.mate-ready,.sq.mate-last{animation:none!important}#mate video{transition:none!important}}
 #mate .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#mateFlight{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:radial-gradient(circle at center,rgba(0,0,0,.12),rgba(0,0,0,.88) 72%);perspective:900px}
+#mateFlight.on{display:flex;animation:flightBackdrop 1.55s ease both}
+#mateFlight .flight-piece{position:fixed;width:12.5vw;height:12.5vw;max-width:90px;max-height:90px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 12px rgba(255,255,255,.8)) drop-shadow(0 0 30px rgba(38,194,163,.9));will-change:transform,opacity}
+#mateFlight .flight-ring{position:absolute;width:18vmin;height:18vmin;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 30px rgba(38,194,163,.8),inset 0 0 24px rgba(38,194,163,.5);animation:flightRing 1.2s ease-out both}
+#mateFlight .flight-label{position:absolute;bottom:13%;font-size:clamp(16px,4vw,25px);font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 0 18px #26c2a3;opacity:0;animation:flightLabel .7s ease .55s both}
+#board{transition:filter .35s ease,transform .35s ease}
+#board.mate-flight-board{filter:brightness(.5) saturate(.8);transform:scale(1.025)}
+@keyframes flightBackdrop{0%{opacity:0}18%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes flightRing{0%{transform:scale(.15);opacity:0}28%{opacity:1}100%{transform:scale(2.4);opacity:0}}
+@keyframes flightLabel{0%{opacity:0;transform:translateY(12px);letter-spacing:.4em}35%{opacity:1}100%{opacity:0;transform:translateY(-8px);letter-spacing:.18em}}
+@media(prefers-reduced-motion:reduce){#mateFlight.on,#mateFlight .flight-ring,#mateFlight .flight-label{animation-duration:.01ms!important}}
+
 #start{position:fixed;inset:0;background:rgba(20,19,18,.96);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 #start img{width:90px}
 #start p{color:#bababa;max-width:360px;font-size:15px}
@@ -100,8 +112,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v1.22</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v1.22</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v1.23</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v1.23</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -195,6 +207,7 @@ select{display:none!important}
   <div class="row"><button id="again">Ещё раз эдит</button><button class="g" id="mateNew">Новая игра</button><button id="close">Закрыть</button></div>
 </div>
 
+<div id="mateFlight" aria-hidden="true"><div class="flight-ring"></div><div class="flight-label">CHECKMATE</div></div>
 <div id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <script src="chess.js"></script>
 <script src="sfsrc.js"></script>
@@ -760,13 +773,56 @@ function doMove(m) {
   if (isMit() && r.color !== humanColor() && !game.in_checkmate() && Math.random() < 0.35) setTimeout(() => mitSay(r.captured ? 'capture' : 'move'), 400);
   if (isMit() && game.in_checkmate()) mitSay(r.color === humanColor() ? 'lose' : 'win');
   render();
-  if (game.in_checkmate()) { premove = null; setTimeout(showMate, 900); return true; }
+  if (game.in_checkmate()) { premove = null; setTimeout(() => { const last = game.history({ verbose: true }).slice(-1)[0]; if (last && game.in_checkmate()) playMateFlight(last); }, 250); return true; }
   if (premove && o.opp !== 'pvp' && r.color !== humanColor()) tryPremove();
   if (game.game_over()) { setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
   if (o.opp !== 'pvp' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
   return true;
 }
 
+let mateFlightTimer = null;
+function playMateFlight(finalMove) {
+  const layer = $('mateFlight');
+  const boardRect = B.getBoundingClientRect();
+  const start = sqXY(finalMove.from), end = sqXY(finalMove.to);
+  const size = boardRect.width / 8;
+  const sx = boardRect.left + (start.x + .5) * size;
+  const sy = boardRect.top + (start.y + .5) * size;
+  const ex = boardRect.left + (end.x + .5) * size;
+  const ey = boardRect.top + (end.y + .5) * size;
+  const targetX = window.innerWidth / 2, targetY = window.innerHeight / 2;
+  const piece = document.createElement('div');
+  piece.className = 'flight-piece';
+  piece.style.backgroundImage = 'url(a/' + finalMove.color + finalMove.piece + '.png)';
+  piece.style.left = (sx - size / 2) + 'px';
+  piece.style.top = (sy - size / 2) + 'px';
+  piece.style.width = size + 'px'; piece.style.height = size + 'px';
+  layer.querySelector('.flight-piece')?.remove();
+  layer.appendChild(piece);
+  layer.style.display = 'flex';
+  layer.classList.remove('on');
+  B.classList.add('mate-flight-board');
+  const dx1 = ex - sx, dy1 = ey - sy;
+  const dx2 = targetX - sx, dy2 = targetY - sy;
+  const label = layer.querySelector('.flight-label');
+  label.textContent = lang === 'en' ? 'CHECKMATE' : 'ШАХ И МАТ';
+  void layer.offsetWidth;
+  layer.classList.add('on');
+  const anim = piece.animate([
+    { transform:'translate(0px,0px) scale(.82) rotate(0deg)', opacity:0, filter:'brightness(1)' },
+    { transform:`translate(${dx1}px,${dy1}px) scale(1.45) rotate(-8deg)`, opacity:1, offset:.42 },
+    { transform:`translate(${dx2}px,${dy2}px) scale(7.5) rotate(10deg)`, opacity:1, filter:'brightness(1.8)' }
+  ], { duration:1500, easing:'cubic-bezier(.16,1,.3,1)', fill:'forwards' });
+  clearTimeout(mateFlightTimer);
+  mateFlightTimer = setTimeout(() => {
+    anim.cancel();
+    piece.remove();
+    layer.classList.remove('on');
+    layer.style.display = 'none';
+    B.classList.remove('mate-flight-board');
+    showMate();
+  }, 1510);
+}
 function showMate() {
   const winner = game.turn() === 'w' ? 'Чёрные' : 'Белые';
   const finalMove = game.history({ verbose: true }).slice(-1)[0];
@@ -788,7 +844,7 @@ function showMate() {
   v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
   v.currentTime = 0; v.muted = muted; v.play().then(() => requestAnimationFrame(() => v.classList.add('mate-ready'))).catch(() => {});
 }
-function hideMate() { const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
+function hideMate() { clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
 // ---------- Управление ----------
 function askPromo(from, to) {
