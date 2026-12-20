@@ -93,7 +93,7 @@ const ACH = { first_br: 'Первый бриллиант', br3: 'Ювелир: 3
 const ov = document.createElement('div'); ov.id = 'bxv'; ov.innerHTML = '<video playsinline></video><div class="cap"></div>'; document.body.appendChild(ov);
 const mv = ov.querySelector('video'), cap = ov.querySelector('.cap');
 let mOn = false, mt, va = null;
-function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onloadeddata = null; mv.onerror = null; mv.style.cssText = ''; mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on'); ov.classList.remove('bxv-on'); setTimeout(() => { if (!mOn) ov.style.display = 'none'; }, 240); cap.textContent = ''; }
+function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onloadeddata = null; mv.onerror = null; mv.style.cssText = ''; mv.playbackRate = 1; mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on'); ov.classList.remove('bxv-on'); setTimeout(() => { if (!mOn) ov.style.display = 'none'; }, 240); cap.textContent = ''; }
 ov.onclick = stopM;
 function quiet() { try { stopScreams(); } catch (e) {} if (va) { try { va.pause(); } catch (e) {} va = null; } }
 function playEdit(cat) {
@@ -126,8 +126,15 @@ function montage(n, keep) {
       mv.play().then(() => {
         requestAnimationFrame(() => { mv.classList.add('bxv-frame'); cap.classList.add('bxv-cap-on'); });
       }).catch(() => {});
-      // Клип держится достаточно долго, чтобы успеть считать момент.
-      mt = setTimeout(cut, 1150 + Math.random() * 850);
+      // Динамика TikTok: спокойный старт, затем небольшое ускорение и punch-in перед склейкой.
+      mv.playbackRate = 0.92;
+      const clipMs = 1350 + Math.random() * 700;
+      mt = setTimeout(() => {
+        if (!mOn) return;
+        mv.playbackRate = 1.18;
+        mv.style.transform = 'scale(1.13)';
+        mt = setTimeout(cut, 260);
+      }, clipMs - 260);
     };
     mv.onerror = () => { mt = setTimeout(cut, 100); };
   };
