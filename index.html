@@ -79,7 +79,7 @@ select{display:none!important}
 </style>
 </head>
 <body>
-<h1><img src="a/ic/brilliant.png" alt="">Бриллиантовые шахматы</h1>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button></h1>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="think" id="tTop"></span></div>
@@ -122,6 +122,7 @@ select{display:none!important}
           <option value="witty">Witty Alien — крики и эдит</option>
           <option value="levy">GothamChess (Леви Розман) — крики и эдит</option>
           <option value="magnus">Магнус Карлсен — только эдит в конце</option>
+          <option value="all">Все стримеры — крики и эдит случайно</option>
         </select>
       </label>
       <label class="f" id="scrBox">Крики стримера
@@ -148,7 +149,7 @@ select{display:none!important}
   <img src="a/ic/brilliant.png" alt="">
   <h2>Бриллиантовые шахматы</h2>
   <p>Фигуры и значки с chess.com. Выбирай стримера: Witty Alien и GothamChess орут на ходы, у Магнуса Карлсена — эдит в конце. Мат всегда отмечается эдитом. На ПК: правая кнопка мыши — отметить клетку, протянуть правой кнопкой — стрелка (с Shift, Ctrl или Alt — другой цвет).</p>
-  <button class="g" id="go">Играть</button>
+  <div style="display:flex;gap:8px"><button class="g" id="go">Играть</button><button id="langBtn2" type="button">English</button></div>
 </div>
 
 <div id="mate">
@@ -161,6 +162,50 @@ select{display:none!important}
 <script src="chess.js"></script>
 <script src="sfsrc.js"></script>
 <script>
+// ---------- Языки ----------
+let lang = 'ru';
+const EN = {
+  'Бриллиантовые шахматы': 'Brilliant Chess', 'Игра': 'Game', 'Соперник': 'Opponent',
+  'Против Stockfish (вы белые)': 'Vs Stockfish (you are White)', 'Против Stockfish (вы чёрные)': 'Vs Stockfish (you are Black)',
+  'Вдвоём на одном телефоне': 'Two players, one device', 'Тест: против бота с одним королём': 'Test: vs a bot with only a king',
+  'Сила Stockfish': 'Stockfish strength', '1 — новичок': '1 — beginner', '3 — любитель': '3 — amateur', '5 — клубный': '5 — club player',
+  '7 — мастер': '7 — master', '8 — максимум': '8 — maximum', 'Оценка ходов': 'Move rating',
+  'Свои значки для белых и чёрных': 'Custom icons for White and Black', 'Честная оценка Stockfish': 'Real Stockfish evaluation',
+  'Белые всегда': 'White always', 'Чёрные всегда': 'Black always', 'Стример': 'Streamer',
+  'Witty Alien — крики и эдит': 'Witty Alien — screams and edit', 'GothamChess (Леви Розман) — крики и эдит': 'GothamChess (Levy Rozman) — screams and edit',
+  'Магнус Карлсен — только эдит в конце': 'Magnus Carlsen — edit at the end only', 'Все стримеры — крики и эдит случайно': 'All streamers — random screams and edit',
+  'Крики стримера': 'Streamer screams', 'На каждый ход': 'Every move', 'Только на бриллиантовые': 'Brilliant moves only', 'Выключен': 'Off',
+  'Итоги': 'Summary', 'Ходы': 'Moves', 'Новая игра': 'New game', 'Отменить ход': 'Undo', 'Перевернуть': 'Flip board',
+  'Звук: вкл': 'Sound: on', 'Звук: выкл': 'Sound: off', 'Тест: все звуки и эдиты по очереди': 'Test: all sounds and edits in a row',
+  'Играть': 'Play', 'Ещё раз эдит': 'Replay edit', 'Закрыть': 'Close', 'Дальше': 'Next', 'Стоп': 'Stop',
+  'Фигуры и значки с chess.com. Выбирай стримера: Witty Alien и GothamChess орут на ходы, у Магнуса Карлсена — эдит в конце. Мат всегда отмечается эдитом. На ПК: правая кнопка мыши — отметить клетку, протянуть правой кнопкой — стрелка (с Shift, Ctrl или Alt — другой цвет).':
+    'Pieces and icons from chess.com. Pick a streamer: Witty Alien and GothamChess scream on moves, Magnus Carlsen gets an edit at the end. Checkmate always plays an edit. On PC: right-click a square to mark it, right-drag to draw an arrow (Shift, Ctrl or Alt for other colors).',
+  'Вы': 'You', 'Белые': 'White', 'Чёрные': 'Black', 'думает…': 'thinking…', 'Ходов пока нет': 'No moves yet',
+  'Stockfish готов.': 'Stockfish is ready.', 'Stockfish загружается…': 'Stockfish is loading…',
+  'Stockfish не запустился на этом устройстве — играет запасной бот, честная оценка недоступна.': 'Stockfish failed to start on this device — a backup bot plays, real evaluation is unavailable.',
+  'Пат. Ничья': 'Stalemate. Draw', 'Ничья': 'Draw', 'Звук: ': 'Sound: ',
+  'Бриллиантовый ход': 'Brilliant', 'Отличный ход': 'Great move', 'Лучший ход': 'Best move', 'Превосходно': 'Excellent', 'Хороший ход': 'Good',
+  'Теоретический ход': 'Book move', 'Вынужденный ход': 'Forced', 'Неточность': 'Inaccuracy', 'Ошибка': 'Mistake', 'Упущенная возможность': 'Miss', 'Зевок': 'Blunder',
+  'Эдит Witty Alien': 'Witty Alien edit', 'Эдит GothamChess': 'GothamChess edit', 'Эдит Магнуса Карлсена': 'Magnus Carlsen edit',
+  '(ход ферзём)': '(queen move)', '(ход ладьёй)': '(rook move)', '(другие фигуры)': '(other pieces)',
+};
+const T = t => lang === 'en' ? (EN[t] || t.replace(/\((ход ферзём|ход ладьёй|другие фигуры)\)/g, m => EN[m] || m)) : t;
+function applyLang() {
+  document.documentElement.lang = lang;
+  const walk = n => {
+    if (n.nodeType === 3) { if (n._ru === undefined) n._ru = n.nodeValue; const tr = n._ru.trim(); if (tr) n.nodeValue = n._ru.replace(tr, T(tr)); return; }
+    if (n.nodeType !== 1 || ['SCRIPT', 'STYLE'].includes(n.tagName) || ['moves', 'board', 'stats', 'sheet'].includes(n.id)) return;
+    n.childNodes.forEach(walk);
+  };
+  walk(document.body);
+  document.querySelectorAll('select').forEach(sel => { [...sel.options].forEach(o => { if (o._ru === undefined) o._ru = o.textContent; o.textContent = sel.id === 'wCls' || sel.id === 'bCls' ? T(CLS[o.value].ru) + (CLS[o.value].sym ? ' ' + CLS[o.value].sym : '') : T(o._ru); }); if (sel._upd) sel._upd(); });
+  $('langBtn').textContent = lang === 'en' ? 'RU' : 'EN'; $('langBtn2').textContent = lang === 'en' ? 'Русский' : 'English';
+  $('mute').textContent = T('Звук: ' + (muted ? 'выкл' : 'вкл'));
+  document.title = T('Бриллиантовые шахматы');
+  engText(); render();
+}
+function toggleLang() { lang = lang === 'en' ? 'ru' : 'en'; applyLang(); }
+
 // ---------- Классификации chess.com ----------
 const CLS = {
   brilliant:  { ru: 'Бриллиантовый ход', sym: '!!', col: '#26c2a3' },
@@ -193,9 +238,9 @@ const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').
 // ---------- Звук ----------
 const snd = n => { const a = new Audio('a/' + n + '.mp3'); a.preload = 'auto'; return a; };
 const S = { move: snd('move-self'), capture: snd('capture'), check: snd('move-check'), castle: snd('castle'), promote: snd('promote'), end: snd('game-end') };
-const SND = {}; ['scream', 'levy1', 'levy2', 'levy3', 'levy_br', 'levy_queen', 'levy_rook', 'levy_oh', 'levy_what', 'levy_uhoh'].forEach(n => SND[n] = snd(n));
+const SND = {}; ['scream', 'witty_haa', 'witty_yes', 'witty_ahh', 'levy1', 'levy2', 'levy3', 'levy_br', 'levy_queen', 'levy_rook', 'levy_oh', 'levy_what', 'levy_uhoh'].forEach(n => SND[n] = snd(n));
 const STREAMERS = {
-  witty:  { name: 'Witty Alien',  screams: ['scream'], br: 'scream', edit: 'a/edit.mp4', col: '#26c2a3' },
+  witty:  { name: 'Witty Alien',  screams: ['scream', 'witty_haa', 'witty_yes', 'witty_ahh'], br: 'scream', edit: 'a/edit.mp4', col: '#26c2a3' },
   levy:   { name: 'GothamChess',  screams: ['levy_br', 'levy_oh', 'levy_what', 'levy_uhoh'], br: 'levy_br', queen: 'levy_queen', rooks: ['levy_rook', 'levy1', 'levy2', 'levy3'], edit: 'a/levy_edit.mp4', col: '#ff3b3b' },
   magnus: { name: 'Магнус Карлсен', screams: [], br: null, edit: 'a/magnus_edit.mp4', col: '#f0c040' },
 };
@@ -238,9 +283,11 @@ function Engine() {
 let ana = null, bot = null;
 const cache = {};   // fen -> {cp (за белых), mate, best, second}
 
-function engStatus() {
-  $('engMsg').textContent = engineOK === false ? 'Stockfish не запустился на этом устройстве — играет запасной бот, честная оценка недоступна.' : engineOK ? 'Stockfish готов.' : 'Stockfish загружается…';
+function engStatus() { engText();
   if (engineOK === false) { busy = false; thinking(false); if (opt().opp !== 'pvp' && !game.game_over() && game.turn() !== humanColor()) { busy = true; setTimeout(simpleBot, 300); } }
+}
+function engText() {
+  $('engMsg').textContent = T(engineOK === false ? 'Stockfish не запустился на этом устройстве — играет запасной бот, честная оценка недоступна.' : engineOK ? 'Stockfish готов.' : 'Stockfish загружается…');
 }
 function parseScore(l) {
   const m = l.match(/score (cp|mate) (-?\d+)/); if (!m) return null;
@@ -294,7 +341,7 @@ function botMove() {
 function thinking(on) {
   const botC = opt().opp === 'sf-w' ? 'b' : 'w';
   const topColor = flipped ? 'w' : 'b';
-  $(botC === topColor ? 'tTop' : 'tBot').textContent = on ? 'думает…' : '';
+  $(botC === topColor ? 'tTop' : 'tBot').textContent = on ? T('думает…') : '';
 }
 
 // ---------- Запасной бот (если Stockfish не запустился) ----------
@@ -397,7 +444,7 @@ function render() {
     B.appendChild(b);
   }
   const o = opt(); const topColor = flipped ? 'w' : 'b', botColor = flipped ? 'b' : 'w';
-  const nameOf = c => o.opp === 'pvp' ? (c === 'w' ? 'Белые' : 'Чёрные') : (c === humanColor() ? 'Вы' : 'Stockfish');
+  const nameOf = c => T(o.opp === 'pvp' ? (c === 'w' ? 'Белые' : 'Чёрные') : (c === humanColor() ? 'Вы' : 'Stockfish'));
   $('nTop').textContent = nameOf(topColor); $('nBot').textContent = nameOf(botColor);
   $('avTop').src = `a/${topColor}k.png`; $('avBot').src = `a/${botColor}k.png`;
   $('pTop').classList.toggle('turn', game.turn() === topColor && !game.game_over());
@@ -416,7 +463,7 @@ function renderMoves() {
 }
 function renderStats() {
   const cnt = {}; cls.forEach(c => c && (cnt[c] = (cnt[c] || 0) + 1));
-  $('stats').innerHTML = Object.keys(CLS).filter(k => cnt[k]).map(k => `<span><img src="${ic(k)}">${cnt[k]}</span>`).join('') || 'Ходов пока нет';
+  $('stats').innerHTML = Object.keys(CLS).filter(k => cnt[k]).map(k => `<span><img src="${ic(k)}">${cnt[k]}</span>`).join('') || T('Ходов пока нет');
 }
 function setEval(cp) {
   const p = winP(cp); $('evw').style.height = p + '%';
@@ -427,13 +474,13 @@ function setEval(cp) {
   else { t.style.top = '3px'; t.style.bottom = ''; t.style.color = '#fff'; }
 }
 function flash(c) {
-  const f = $('flash'); $('flImg').src = ic(c); $('flTxt').textContent = CLS[c].ru + CLS[c].sym; f.style.background = CLS[c].col;
+  const f = $('flash'); $('flImg').src = ic(c); $('flTxt').textContent = T(CLS[c].ru) + CLS[c].sym; f.style.background = CLS[c].col;
   f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
 let curScream = null, curPrio = false;
 function react(c, mv) {
   flash(c);
-  const s = opt().scr, st = STREAMERS[opt().st];
+  const s = opt().scr, st = STREAMERS[opt().st === 'all' ? (Math.random() < 0.5 ? 'witty' : 'levy') : opt().st];
   if (!st.screams.length) return;
   if (!(s === 'all' || (s === 'br' && c === 'brilliant'))) return;
   let pool, prio = false;
@@ -472,16 +519,16 @@ function doMove(m) {
   }
   render();
   if (game.in_checkmate()) { setTimeout(showMate, 900); return true; }
-  if (game.game_over()) { setTimeout(() => alert(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья'), 500); return true; }
+  if (game.game_over()) { setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
   if (o.opp !== 'pvp' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
   return true;
 }
 
 function showMate() {
   const winner = game.turn() === 'w' ? 'Чёрные' : 'Белые';
-  $('mateTxt').textContent = 'МАТ!! ' + winner + ' победили';
+  $('mateTxt').textContent = lang === 'en' ? 'CHECKMATE!! ' + T(winner) + ' wins' : 'МАТ!! ' + winner + ' победили';
   stopScreams();
-  const st = STREAMERS[opt().st];
+  const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
   $('mateTxt').parentNode.style.color = st.col; $('edit').style.boxShadow = '0 0 40px ' + st.col;
   if (!$('edit').src.endsWith(st.edit)) $('edit').src = st.edit;
   $('mate').style.display = 'flex';
@@ -609,7 +656,7 @@ $('undo').onclick = () => {
   }
   render();
 };
-$('mute').onclick = e => { muted = !muted; e.target.textContent = 'Звук: ' + (muted ? 'выкл' : 'вкл'); };
+$('mute').onclick = e => { muted = !muted; e.target.textContent = T('Звук: ' + (muted ? 'выкл' : 'вкл')); };
 $('go').onclick = () => {
   [...Object.values(SND), ...Object.values(S)].forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
   const v = $('edit'); v.muted = true; v.play().then(() => { v.pause(); v.currentTime = 0; v.muted = false; }).catch(() => { v.muted = false; });
@@ -618,7 +665,7 @@ $('go').onclick = () => {
 // ---------- Тест: всё по очереди ----------
 let demoRun = 0;
 const DEMO_SOUNDS = [
-  ['scream', 'Witty Alien — BRILLIAAAANT'], ['levy_queen', 'GothamChess — sac the queen (ход ферзём)'],
+  ['scream', 'Witty Alien — BRILLIAAAANT'], ['witty_haa', 'Witty Alien — HAAAAAA!'], ['witty_yes', 'Witty Alien — Yes!'], ['witty_ahh', 'Witty Alien — AHHHHHH!'], ['levy_queen', 'GothamChess — sac the queen (ход ферзём)'],
   ['levy_rook', 'GothamChess — and he sacrifices… THE ROOK (ход ладьёй)'], ['levy1', 'GothamChess — THE ROOOOOK (ход ладьёй)'],
   ['levy2', 'GothamChess — THE ROOOOOK 2 (ход ладьёй)'], ['levy3', 'GothamChess — THE ROOK 3 (ход ладьёй)'],
   ['levy_br', 'GothamChess — Brilliant! (другие фигуры)'], ['levy_oh', 'GothamChess — Oh, there it is (другие фигуры)'],
@@ -635,18 +682,18 @@ function waitMedia(el, maxMs) {
 async function runDemo() {
   const id = ++demoRun; stopScreams(); hideMate();
   const m = $('mate'), v = $('edit'), t = $('mateTxt');
-  $('again').textContent = 'Дальше'; $('mateNew').classList.add('hide'); $('close').textContent = 'Стоп';
+  $('again').textContent = T('Дальше'); $('mateNew').classList.add('hide'); $('close').textContent = T('Стоп');
   m.style.display = 'flex'; v.style.display = 'none';
   for (const [n, label] of DEMO_SOUNDS) {
     if (id !== demoRun) return;
-    t.textContent = 'Звук: ' + label; t.parentNode.style.color = '#fff';
+    t.textContent = T('Звук: ') + T(label); t.parentNode.style.color = '#fff';
     const a = SND[n]; a.currentTime = 0; a.muted = false; a.play().catch(() => {});
     await waitMedia(a, ((a.duration || 10) + 1) * 1000); a.pause();
   }
   v.style.display = '';
   for (const [src, label, col] of DEMO_EDITS) {
     if (id !== demoRun) return;
-    t.textContent = label; t.parentNode.style.color = col; v.style.boxShadow = '0 0 40px ' + col;
+    t.textContent = T(label); t.parentNode.style.color = col; v.style.boxShadow = '0 0 40px ' + col;
     v.src = src; v.currentTime = 0; v.muted = false; v.play().catch(() => {});
     await waitMedia(v, 60000); v.pause();
   }
@@ -654,7 +701,7 @@ async function runDemo() {
 }
 function endDemo() {
   demoRun++; demoSkip = null; stopScreams();
-  $('again').textContent = 'Ещё раз эдит'; $('mateNew').classList.remove('hide'); $('close').textContent = 'Закрыть';
+  $('again').textContent = T('Ещё раз эдит'); $('mateNew').classList.remove('hide'); $('close').textContent = T('Закрыть');
   $('edit').style.display = ''; hideMate();
 }
 $('demo').onclick = runDemo;
@@ -681,6 +728,9 @@ document.querySelectorAll('select').forEach(sel => {
 $('sheetBg').onclick = e => { if (e.target.id === 'sheetBg') $('sheetBg').style.display = 'none'; };
 // заранее запускаем движок, чтобы узнать, работает ли он
 engStatus(); bot = Engine();
+$('langBtn').onclick = $('langBtn2').onclick = toggleLang;
+if ((navigator.language || '').slice(0, 2) !== 'ru' || location.hash === '#en') lang = 'en';
+if (lang === 'en') applyLang();
 syncUI(); render();
 </script>
 </body>
