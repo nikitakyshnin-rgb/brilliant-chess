@@ -6,6 +6,10 @@
 <link rel="icon" href="a/ic/brilliant.png">
 <title>Бриллиантовые шахматы</title>
 <style>
+/* v1.24 batch: brilliant-move glow */
+#board.brilliant-glow{animation:brilliantAura 1.25s ease-out;box-shadow:inset 0 0 0 4px #48d8ff,0 0 18px 7px rgba(72,216,255,.9),0 0 42px rgba(72,216,255,.5)}
+@keyframes brilliantAura{0%{filter:brightness(1.8) saturate(1.8)}45%{filter:brightness(1.35) saturate(1.6)}100%{filter:brightness(1) saturate(1)}}
+#dailyPuzzleInfo{font-size:13px;color:#d8d6d2;line-height:1.45;margin-top:7px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#302e2b;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px;user-select:none}
 h1{font-size:20px;margin:4px 0 8px;display:flex;align-items:center;gap:8px}
@@ -112,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v1.23</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v1.23</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v1.24</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v1.24</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -126,6 +130,7 @@ select{display:none!important}
   <div class="side">
     <div class="panel">
       <h3>Игра</h3>
+      <button type="button" id="dailyPuzzle" class="g">♟ Задача дня</button><div id="dailyPuzzleInfo">Реши задачу на мат в один ход.</div>
       <label class="f">Соперник
         <select id="opp">
           <option value="bot">Против бота</option>
@@ -640,7 +645,9 @@ function renderMoves() {
 }
 function renderStats() {
   const cnt = {}; cls.forEach(c => c && (cnt[c] = (cnt[c] || 0) + 1));
-  $('stats').innerHTML = Object.keys(CLS).filter(k => cnt[k]).map(k => `<span><img src="${ic(k)}">${cnt[k]}</span>`).join('') || T('Ходов пока нет');
+  const moveStats = Object.keys(CLS).filter(k => cnt[k]).map(k => `<span><img src="${ic(k)}">${cnt[k]}</span>`).join('') || T('Ходов пока нет');
+  const st = readGameStats();
+  $('stats').innerHTML = moveStats + '<div style="margin-top:8px;padding-top:7px;border-top:1px solid #5a5754;font-size:12px;color:#ddd">🏆 '+st.wins+' побед · ❌ '+st.losses+' поражений · 🤝 '+st.draws+' ничьих</div>';
 }
 function setEval(cp) {
   const p = winP(cp); $('evw').style.height = p + '%';
@@ -651,6 +658,7 @@ function setEval(cp) {
   else { t.style.top = '3px'; t.style.bottom = ''; t.style.color = '#fff'; }
 }
 function flash(c) {
+  if (c === 'brilliant') { B.classList.remove('brilliant-glow'); void B.offsetWidth; B.classList.add('brilliant-glow'); clearTimeout(window._brGlowTimer); window._brGlowTimer = setTimeout(() => B.classList.remove('brilliant-glow'), 1300); }
   const f = $('flash'); $('flImg').src = ic(c); $('flTxt').textContent = T(CLS[c].ru) + CLS[c].sym; f.style.background = CLS[c].col;
   f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
 }
@@ -674,6 +682,12 @@ function react(c, mv) {
 
 // ---------- Рейтинг по оценке Stockfish ----------
 let acc = [];
+let dailyPuzzleActive = false;
+let resultRecorded = false;
+function readGameStats(){try{return JSON.parse(localStorage.getItem('bcGameStats')||'{"wins":0,"losses":0,"draws":0}')}catch(e){return {wins:0,losses:0,draws:0}}}
+function recordGameResult(result){if(resultRecorded)return;resultRecorded=true;const st=readGameStats();st[result]=(st[result]||0)+1;try{localStorage.setItem('bcGameStats',JSON.stringify(st))}catch(e){};renderStats()}
+$('dailyPuzzle').onclick = () => { dailyPuzzleActive=true; resultRecorded=false; hideMate(); gen++; game.load('7k/8/5KQ1/8/8/8/8/8 w - - 0 1'); startFen=game.fen(); humanCol='w'; flipped=false; cls=[];acc=[];sel=null;legal=[];busy=false;marks.clear();arrows.clear();$('dailyPuzzleInfo').textContent='Задача дня: найди мат в один ход. Подсказка: проверь шахи ферзём.';render(); };
+
 function trackAcc(ply, mv, fb, fa) {
   if (engineOK === false) return;
   const g = gen;
@@ -751,6 +765,7 @@ function pickEdit(st) {
 function doMove(m) {
   const fenBefore = game.fen(); const nLegal = game.moves().length;
   const r = game.move(m); if (!r) return false;
+  if (dailyPuzzleActive) { if (r.from === 'g6' && r.to === 'g7' && game.in_checkmate()) { $('dailyPuzzleInfo').textContent='🎉 Верно! Красивый мат. Нажми «Задача дня», чтобы сыграть задачу ещё раз.'; } else if (!game.in_checkmate()) { $('dailyPuzzleInfo').textContent='Это не мат. Попробуй другой ход!'; game.undo(); render(); return false; } else { $('dailyPuzzleInfo').textContent='Мат найден!'; } }
   const ply = game.history().length - 1; const g = gen; const fenAfter = game.fen();
   sel = null; legal = []; marks.clear(); arrows.clear();
   if (game.in_checkmate()) play(S.end);
@@ -773,9 +788,9 @@ function doMove(m) {
   if (isMit() && r.color !== humanColor() && !game.in_checkmate() && Math.random() < 0.35) setTimeout(() => mitSay(r.captured ? 'capture' : 'move'), 400);
   if (isMit() && game.in_checkmate()) mitSay(r.color === humanColor() ? 'lose' : 'win');
   render();
-  if (game.in_checkmate()) { premove = null; setTimeout(() => { const last = game.history({ verbose: true }).slice(-1)[0]; if (last && game.in_checkmate()) playMateFlight(last); }, 250); return true; }
+  if (game.in_checkmate()) { if (!dailyPuzzleActive) { const lastMove = game.history({verbose:true}).slice(-1)[0]; const won = lastMove && lastMove.color === humanColor(); recordGameResult(won ? 'wins' : 'losses'); } premove = null; setTimeout(() => { const last = game.history({ verbose: true }).slice(-1)[0]; if (last && game.in_checkmate()) playMateFlight(last); }, 250); return true; }
   if (premove && o.opp !== 'pvp' && r.color !== humanColor()) tryPremove();
-  if (game.game_over()) { setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
+  if (game.game_over()) { if (!dailyPuzzleActive) recordGameResult('draws'); setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
   if (o.opp !== 'pvp' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
   return true;
 }
@@ -963,6 +978,7 @@ function syncUI() {
   $('evalbar').style.display = o.ev === 'sf' ? 'block' : 'none';
 }
 function newGame() {
+  dailyPuzzleActive = false; resultRecorded = false; $('dailyPuzzleInfo').textContent='Реши задачу на мат в один ход.';
   hideMate(); gen++; game.reset(); startFen = null;
   if (opt().opp === 'test-k') { startFen = '4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1'; game.load(startFen); } sel = null; legal = []; cls = []; busy = false;
   if (ana) ana.stop(); if (bot) bot.stop();
