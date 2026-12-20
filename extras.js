@@ -53,9 +53,14 @@ st.textContent = `
 #bxp .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #bxp .row .chips button{padding:6px 9px;background:#4a4744}
 #bxp .row .chips button.on{background:#26c2a3}
-#bxv{position:fixed;inset:0;z-index:90;background:#000;display:none;align-items:center;justify-content:center}
-#bxv video{max-width:100%;max-height:100%}
-#bxv .cap{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(20px,6vw,44px);color:#26c2a3;text-shadow:0 0 12px #26c2a3,2px 2px #000}
+#bxv{position:fixed;inset:0;z-index:90;background:#000;display:none;align-items:center;justify-content:center;overflow:hidden;opacity:0;transition:opacity .22s ease}
+#bxv.bxv-on{opacity:1}
+#bxv:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.32),transparent 25%,transparent 72%,rgba(0,0,0,.48));opacity:.85}
+#bxv video{max-width:100%;max-height:100%;opacity:0;transform:scale(1.035);transition:opacity .18s ease,transform .28s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
+#bxv video.bxv-frame{opacity:1;transform:scale(1)}
+#bxv .cap{position:absolute;top:10px;left:0;right:0;z-index:2;text-align:center;font-weight:900;font-size:clamp(20px,6vw,44px);color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.65);text-shadow:0 2px 0 #111,0 5px 18px rgba(0,0,0,.9);opacity:0;transform:translateY(-10px) scale(.96);transition:opacity .18s ease,transform .18s ease}
+#bxv .cap.bxv-cap-on{opacity:1;transform:translateY(0) scale(1)}
+@media(prefers-reduced-motion:reduce){#bxv,#bxv video,#bxv .cap{transition:none!important}}
 #bxt{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:400;background:#262421;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;display:none;border:1px solid #26c2a3;box-shadow:0 0 20px rgba(38,194,163,.6)}
 .bxe{position:fixed;top:-40px;z-index:350;pointer-events:none;font-size:28px;animation:bxf 2.2s linear forwards}
 @keyframes bxf{to{transform:translateY(110vh) rotate(540deg)}}
@@ -88,31 +93,43 @@ const ACH = { first_br: 'Первый бриллиант', br3: 'Ювелир: 3
 const ov = document.createElement('div'); ov.id = 'bxv'; ov.innerHTML = '<video playsinline></video><div class="cap"></div>'; document.body.appendChild(ov);
 const mv = ov.querySelector('video'), cap = ov.querySelector('.cap');
 let mOn = false, mt, va = null;
-function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onerror = null; mv.style.cssText = ''; ov.style.display = 'none'; cap.textContent = ''; }
+function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onerror = null; mv.style.cssText = ''; mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on'); ov.classList.remove('bxv-on'); setTimeout(() => { if (!mOn) ov.style.display = 'none'; }, 240); cap.textContent = ''; }
 ov.onclick = stopM;
 function quiet() { try { stopScreams(); } catch (e) {} if (va) { try { va.pause(); } catch (e) {} va = null; } }
 function playEdit(cat) {
   if (mOn || mateOn() || over()) return false;
   const f = pick(pool(cat)); if (!f) return false;
   quiet();
-  mOn = true; cap.textContent = ''; mv.style.cssText = ''; mv.src = urlOf(f); mv.muted = !!muted; mv.currentTime = 0;
-  ov.style.display = 'flex'; mv.onended = stopM; mv.onerror = stopM; mv.play().catch(stopM); return true;
+  mOn = true; cap.textContent = ''; cap.classList.remove('bxv-cap-on'); mv.classList.remove('bxv-frame'); mv.style.cssText = ''; mv.src = urlOf(f); mv.muted = !!muted; mv.currentTime = 0;
+  ov.style.display = 'flex'; requestAnimationFrame(() => ov.classList.add('bxv-on'));
+  mv.onloadeddata = () => requestAnimationFrame(() => mv.classList.add('bxv-frame'));
+  mv.onended = stopM; mv.onerror = stopM; mv.play().catch(stopM); return true;
 }
 function montage(n, keep) {
   const srcs = [...new Set(Object.keys(CATS).filter(c => c !== 'voice').flatMap(c => pool(c)).map(urlOf))];
-  stopM(); if (!keep) quiet(); mOn = true; ov.style.display = 'flex'; let k = 0;
+  stopM(); if (!srcs.length) return; if (!keep) quiet(); mOn = true; ov.style.display = 'flex'; let k = 0;
   const MEM = ['WOW', 'БРУУУ', 'НЕЕЕТ', 'СИГМА', 'GG', '!!', 'ЗЕВОК', 'BRILLIANT', 'АХАХА'];
+  requestAnimationFrame(() => ov.classList.add('bxv-on'));
   const cut = () => {
     if (!mOn) return; if (n && k >= n) return stopM(); k++;
+    mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on');
+    clearTimeout(mt);
     mv.muted = !!muted; mv.src = pick(srcs);
     mv.onloadedmetadata = () => {
-      const d = mv.duration || 1; mv.currentTime = Math.random() * Math.max(0, d - 1);
-      mv.style.transform = `scale(${1 + Math.random() * .6}) scaleX(${Math.random() < .3 ? -1 : 1}) rotate(${Math.random() < .2 ? 180 : 0}deg)`;
-      mv.style.filter = `hue-rotate(${Math.floor(Math.random() * 360)}deg) saturate(${1 + Math.random() * 2})`;
-      cap.textContent = k + (n ? '/' + n : '') + ' ' + pick(MEM); mv.play().catch(() => {});
-      clearTimeout(mt); mt = setTimeout(cut, 300 + Math.random() * 600);
+      const d = Number.isFinite(mv.duration) ? mv.duration : 2;
+      const maxStart = Math.max(0, d - 1.4);
+      mv.currentTime = Math.min(maxStart, Math.max(0, d * (0.12 + Math.random() * 0.55)));
+      // Чистая картинка: лёгкий zoom, без вращения, зеркалирования и hue-rotate.
+      mv.style.transform = `scale(${1.02 + Math.random() * .1})`;
+      mv.style.filter = 'none';
+      cap.textContent = k + (n ? '/' + n : '') + ' ' + pick(MEM);
+      mv.play().then(() => {
+        requestAnimationFrame(() => { mv.classList.add('bxv-frame'); cap.classList.add('bxv-cap-on'); });
+      }).catch(() => {});
+      // Клип держится достаточно долго, чтобы успеть считать момент.
+      mt = setTimeout(cut, 1150 + Math.random() * 850);
     };
-    mv.onerror = () => { clearTimeout(mt); mt = setTimeout(cut, 60); };
+    mv.onerror = () => { mt = setTimeout(cut, 100); };
   };
   cut();
 }
