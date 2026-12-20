@@ -12,10 +12,15 @@ const BUILTIN = ['a/edit.mp4', 'a/levy_edit.mp4', 'a/magnus_edit.mp4'];
 // ---------- хранилище файлов (IndexedDB) ----------
 const dbp = new Promise(r => { try { const q = indexedDB.open('bx', 1); q.onupgradeneeded = () => q.result.createObjectStore('f', { keyPath: 'id', autoIncrement: true }); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } });
 const tx = async (m, f) => { const d = await dbp; if (!d) return []; return new Promise(r => { const q = f(d.transaction('f', m).objectStore('f')); q.onsuccess = () => r(q.result); q.onerror = () => r([]); }); };
-let files = [];
+let files = [], site = {};
 const reload = async () => { files = (await tx('readonly', s => s.getAll())) || []; };
-const urlOf = f => f._u || (f._u = URL.createObjectURL(f.blob));
-const pool = c => files.filter(f => f.cat === c);
+// готовые эдиты с сайта: по умолчанию три видео из папки a/, свой список можно задать в a/edits.json
+const loadSite = async () => {
+  site = { blunder: BUILTIN.slice(), brilliant: BUILTIN.slice(), secret: BUILTIN.slice(), clip: BUILTIN.slice(), voice: [] };
+  try { const r = await fetch('a/edits.json?' + Date.now()); if (r.ok) { const j = await r.json(); Object.keys(j).forEach(k => { if (Array.isArray(j[k])) site[k] = j[k].map(n => n.includes('/') ? n : 'a/' + n); }); } } catch (e) {}
+};
+const urlOf = f => f.url || f._u || (f._u = URL.createObjectURL(f.blob));
+const pool = c => [...(site[c] || []).map(u => ({ name: u.split('/').pop(), url: u, site: true })), ...files.filter(f => f.cat === c)];
 const CATS = { blunder: ['💀 Эдиты на зевки', 'video/*'], brilliant: ['💎 Эдиты на бриллианты', 'video/*'], secret: ['🎁 Секретные эдиты', 'video/*'], clip: ['🎞 Видео для нарезок', 'video/*'], voice: ['🎤 Голоса стримеров (аудио)', 'audio/*'] };
 
 // ---------- стили ----------
@@ -72,7 +77,7 @@ function playEdit(cat) {
   ov.style.display = 'flex'; mv.onended = stopM; mv.onerror = stopM; mv.play().catch(stopM); return true;
 }
 function montage(n) {
-  const srcs = [...BUILTIN, ...files.filter(f => f.cat !== 'voice').map(urlOf)];
+  const srcs = [...new Set(Object.keys(CATS).filter(c => c !== 'voice').flatMap(c => pool(c)).map(urlOf))];
   stopM(); mOn = true; ov.style.display = 'flex'; let k = 0;
   const MEM = ['WOW', 'БРУУУ', 'НЕЕЕТ', 'СИГМА', 'GG', '!!', 'ЗЕВОК', 'BRILLIANT', 'АХАХА'];
   const cut = () => {
@@ -99,7 +104,7 @@ function crazyMove() {
   const b = g('board'), r = Math.floor(Math.random() * 7);
   if (r === 0) anim(b, 'bxshake'); else if (r === 1) anim(b, 'bxspin', 900); else if (r === 2) anim(document.body, 'bxhue');
   else if (r === 3) rain(['🤡', '💀', '🔥', '😂', '🗿', '🍌', '👽'], 40); else if (r === 4) { toast(pick(['БРУУУ', 'СИГМА 🗿', 'НЕЕЕТ!!', 'ЭТО ЗЕВОК?', 'WOW!!', 'ОООО ДА'])); }
-  else if (r === 5) voice(); else if (pool('clip').length + pool('blunder').length + pool('brilliant').length && Math.random() < .5) montage(5);
+  else if (r === 5) voice(); else if (Math.random() < .5) montage(5);
   if (Math.random() < .4) voice();
 }
 
@@ -179,7 +184,7 @@ function R() {
   const opts = (o, cur, a) => Object.keys(o).map(k => `<button class="${k === cur ? 'on' : ''}" data-a="${a}" data-v="${k}">${k}</button>`).join('');
   let h = '<div class="in"><button data-a="close">✕ Закрыть</button>';
   h += `<details data-k="e" ${openD.e ? 'open' : ''}><summary>🎬 Эдиты, голоса, секреты</summary>` + Object.entries(CATS).map(([c, [t]]) =>
-    `<div style="margin-top:6px"><b>${t}</b>` + pool(c).map(f => `<div class="r"><span>${esc(f.name)}</span><button data-a="del" data-v="${f.id}">Удалить</button></div>`).join('') + `<button data-a="add" data-v="${c}" style="margin-top:4px">+ Добавить</button></div>`).join('') +
+    `<div style="margin-top:6px"><b>${t}</b>` + pool(c).map(f => `<div class="r"><span>${f.site ? '🌐 ' : ''}${esc(f.name)}</span>${f.site ? '' : `<button data-a="del" data-v="${f.id}">Удалить</button>`}</div>`).join('') + `<button data-a="add" data-v="${c}" style="margin-top:4px">+ Добавить своё</button></div>`).join('') +
     `<div style="margin-top:6px">Шанс секретного эдита: <b>${Math.round(cfg.secret * 100)}%</b><div class="gr">${[0, 0.03, 0.1, 0.2].map(v => `<button class="${cfg.secret === v ? 'on' : ''}" data-a="sec" data-v="${v}">${v * 100}%</button>`).join('')}</div></div></details>`;
   h += `<details data-k="m" ${openD.m ? 'open' : ''}><summary>🤪 Режимы</summary><div class="gr"><button class="${cfg.crazy ? 'on' : ''}" data-a="crazy">Режим безумия: ${cfg.crazy ? 'ВКЛ' : 'выкл'}</button><button class="${cfg.fx ? 'on' : ''}" data-a="fx">Эффекты: ${cfg.fx ? 'вкл' : 'выкл'}</button></div><div style="margin-top:6px">Режим нарезок (нажми на экран, чтобы остановить):</div><div class="gr">${[30, 100, 300, 0].map(n => `<button data-a="mont" data-v="${n}">${n || '∞'}</button>`).join('')}</div></details>`;
   h += `<details data-k="a" ${openD.a ? 'open' : ''}><summary>🏆 Достижения (${Object.keys(ach).length}/${Object.keys(ACH).length})</summary>` + Object.entries(ACH).map(([k, v]) => `<div class="r"><span>${ach[k] ? '🏆' : '🔒'} ${v}</span></div>`).join('') + '</details>';
@@ -212,5 +217,5 @@ fin.onchange = async () => { for (const f of fin.files) await tx('readwrite', s 
 btn.onclick = () => { panel.style.display = 'flex'; R(); };
 const side = document.querySelector('.side'), stats = g('stats');
 if (side) { const after = stats && stats.closest('.panel'); after ? after.after(gp) : side.appendChild(gp); }
-reload().then(() => { applyBoard(); drawGraph(); });
+Promise.all([loadSite(), reload()]).then(() => { applyBoard(); drawGraph(); });
 })();
