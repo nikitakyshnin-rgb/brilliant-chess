@@ -56,10 +56,19 @@ select{background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:9px;font
 #stats img{width:18px}
 #promo{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:center;justify-content:center;gap:6px}
 #promo img{width:20%;background:#fff;border-radius:8px;cursor:pointer}
-#mate{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
-#mate video{max-width:100%;max-height:78vh;border-radius:8px;box-shadow:0 0 40px #26c2a3}
-#mate .t{font-size:clamp(22px,6vw,40px);font-weight:900;color:#26c2a3;text-align:center;display:flex;align-items:center;gap:10px}
+#mate{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:hidden;isolation:isolate}
+#mate:before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(38,194,163,.38) 0%,rgba(38,194,163,.12) 32%,transparent 68%);transform:scale(.82)}
+#mate.mate-cinematic:before{animation:mateGlow 1.65s ease-out both}
+#mate:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#fff;opacity:0}
+#mate.mate-cinematic:after{animation:mateFlash .38s ease-out .05s both}
+#mate video{max-width:100%;max-height:78vh;border-radius:8px;box-shadow:0 0 40px #26c2a3;opacity:0;transform:scale(.94);transition:opacity .28s ease,transform .5s cubic-bezier(.16,1,.3,1);filter:none}
+#mate video.mate-ready{opacity:1;transform:scale(1)}
+#mate .t{font-size:clamp(22px,6vw,40px);font-weight:900;color:#26c2a3;text-align:center;display:flex;align-items:center;gap:10px;text-shadow:0 0 18px currentColor,0 3px 12px #000;animation:mateTitle .5s cubic-bezier(.16,1,.3,1) both}
 #mate .t img{width:1.2em}
+@keyframes mateGlow{0%{opacity:0;transform:scale(.82)}28%{opacity:1}100%{opacity:.55;transform:scale(1.12)}}
+@keyframes mateFlash{0%{opacity:0}8%{opacity:.72}100%{opacity:0}}
+@keyframes mateTitle{0%{opacity:0;transform:translateY(12px) scale(.9)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#mate:before,#mate:after,#mate .t{animation:none!important}#mate video{transition:none!important}}
 #mate .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #start{position:fixed;inset:0;background:rgba(20,19,18,.96);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 #start img{width:90px}
@@ -754,12 +763,20 @@ function showMate() {
   stopScreams();
   const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
   const ed = pickEdit(st);
-  $('mateTxt').parentNode.style.color = ed.col; $('edit').style.boxShadow = '0 0 40px ' + ed.col;
-  if ($('edit').src !== new URL(ed.url, location.href).href) $('edit').src = ed.url;
-  $('mate').style.display = 'flex';
-  const v = $('edit'); v.currentTime = 0; v.muted = muted; v.play().catch(() => {});
+  const mate = $('mate'), v = $('edit');
+  mate.classList.remove('mate-cinematic'); v.classList.remove('mate-ready');
+  $('mateTxt').parentNode.style.color = ed.col;
+  // Цветной ореол сохраняет цвет эдита; сам видеоряд не перекрашивается.
+  v.style.boxShadow = '0 0 18px ' + ed.col + ', 0 0 42px ' + ed.col;
+  v.style.filter = 'none';
+  if (v.src !== new URL(ed.url, location.href).href) v.src = ed.url;
+  mate.style.display = 'flex';
+  void mate.offsetWidth;
+  mate.classList.add('mate-cinematic');
+  v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
+  v.currentTime = 0; v.muted = muted; v.play().then(() => requestAnimationFrame(() => v.classList.add('mate-ready'))).catch(() => {});
 }
-function hideMate() { $('edit').pause(); $('mate').style.display = 'none'; }
+function hideMate() { const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
 // ---------- Управление ----------
 function askPromo(from, to) {
