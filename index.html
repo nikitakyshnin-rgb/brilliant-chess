@@ -76,18 +76,25 @@ select{display:none!important}
 .sheet button{text-align:left;padding:13px 12px;font-size:15px}
 .sheet button.on{background:#81b64c}
 #engMsg{font-size:12px;color:#bababa}
+.player{position:relative}
+.player .elo{color:#bababa;font-weight:400;font-size:13px}
+.bubble{position:absolute;left:44px;top:-6px;transform:translateY(-100%);background:#fff;color:#222;font-size:13px;font-weight:600;padding:7px 10px;border-radius:10px;max-width:260px;z-index:30;box-shadow:0 3px 10px rgba(0,0,0,.4);display:none}
+.bubble::after{content:"";position:absolute;left:14px;bottom:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+#myEdits{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#bababa}
+#myEdits div{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#3c3a37;border-radius:6px;padding:6px 8px;color:#fff}
+#myEdits button{padding:4px 8px;font-size:12px;background:#5a5754}
 </style>
 </head>
 <body>
 <h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button></h1>
 <div class="wrap">
   <div class="boardbox">
-    <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="think" id="tTop"></span></div>
+    <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
     <div class="brow">
       <div id="evalbar"><div class="w" id="evw" style="height:50%"></div><span id="evt" style="bottom:3px;color:#302e2b">0.0</span></div>
       <div id="board"><div id="flash"><img id="flImg" src="a/ic/brilliant.png" alt=""><span id="flTxt"></span></div><div id="promo"></div></div>
     </div>
-    <div class="player" id="pBot"><div class="av"><img id="avBot" src="a/wk.png" alt=""></div><span class="name" id="nBot">Вы</span><span class="think" id="tBot"></span></div>
+    <div class="player" id="pBot"><div class="av"><img id="avBot" src="a/wk.png" alt=""></div><span class="name" id="nBot">Вы</span><span class="elo" id="eBot"></span><span class="think" id="tBot"></span><div class="bubble" id="bubBot"></div></div>
   </div>
   <div class="side">
     <div class="panel">
@@ -96,6 +103,8 @@ select{display:none!important}
         <select id="opp">
           <option value="sf-w">Против Stockfish (вы белые)</option>
           <option value="sf-b">Против Stockfish (вы чёрные)</option>
+          <option value="mit-w">Mittens (вы белые)</option>
+          <option value="mit-b">Mittens (вы чёрные)</option>
           <option value="pvp">Вдвоём на одном телефоне</option>
           <option value="test-k">Тест: против бота с одним королём</option>
         </select>
@@ -132,6 +141,19 @@ select{display:none!important}
           <option value="off">Выключен</option>
         </select>
       </label>
+    </div>
+    <div class="panel">
+      <h3>Свои эдиты</h3>
+      <label class="f">Эдит при мате
+        <select id="editSrc">
+          <option value="streamer">Эдит стримера</option>
+          <option value="mine">Мой эдит</option>
+          <option value="any">Случайный из всех</option>
+        </select>
+      </label>
+      <div id="myEdits"></div>
+      <button type="button" id="addEdit">Добавить свой эдит (видео)</button>
+      <input type="file" id="editFile" accept="video/*" multiple style="display:none">
     </div>
     <div class="panel"><h3>Итоги</h3><div id="engMsg"></div><div id="stats"></div></div>
     <div class="panel"><h3>Ходы</h3><div id="moves"></div></div>
@@ -187,6 +209,11 @@ const EN = {
   'Бриллиантовый ход': 'Brilliant', 'Отличный ход': 'Great move', 'Лучший ход': 'Best move', 'Превосходно': 'Excellent', 'Хороший ход': 'Good',
   'Теоретический ход': 'Book move', 'Вынужденный ход': 'Forced', 'Неточность': 'Inaccuracy', 'Ошибка': 'Mistake', 'Упущенная возможность': 'Miss', 'Зевок': 'Blunder',
   'Эдит Witty Alien': 'Witty Alien edit', 'Эдит GothamChess': 'GothamChess edit', 'Эдит Магнуса Карлсена': 'Magnus Carlsen edit',
+  'Mittens (вы белые)': 'Mittens (you are White)', 'Mittens (вы чёрные)': 'Mittens (you are Black)',
+  'ур.': 'lvl', 'Stockfish оценивает…': 'Stockfish is rating…', 'точность': 'accuracy',
+  'Свои эдиты': 'Your edits', 'Эдит при мате': 'Edit on checkmate', 'Эдит стримера': "Streamer's edit", 'Мой эдит': 'My edit', 'Случайный из всех': 'Random from all',
+  'Добавить свой эдит (видео)': 'Add your own edit (video)', 'Удалить': 'Remove',
+  'Своих эдитов пока нет. Они живут до перезагрузки страницы.': 'No edits of your own yet. They stay until the page is reloaded.',
   '(ход ферзём)': '(queen move)', '(ход ладьёй)': '(rook move)', '(другие фигуры)': '(other pieces)',
 };
 const T = t => lang === 'en' ? (EN[t] || t.replace(/\((ход ферзём|ход ладьёй|другие фигуры)\)/g, m => EN[m] || m)) : t;
@@ -194,7 +221,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   const walk = n => {
     if (n.nodeType === 3) { if (n._ru === undefined) n._ru = n.nodeValue; const tr = n._ru.trim(); if (tr) n.nodeValue = n._ru.replace(tr, T(tr)); return; }
-    if (n.nodeType !== 1 || ['SCRIPT', 'STYLE'].includes(n.tagName) || ['moves', 'board', 'stats', 'sheet'].includes(n.id)) return;
+    if (n.nodeType !== 1 || ['SCRIPT', 'STYLE'].includes(n.tagName) || ['moves', 'board', 'stats', 'sheet', 'myEdits'].includes(n.id) || n.classList.contains('bubble') || n.classList.contains('elo')) return;
     n.childNodes.forEach(walk);
   };
   walk(document.body);
@@ -202,7 +229,7 @@ function applyLang() {
   $('langBtn').textContent = lang === 'en' ? 'RU' : 'EN'; $('langBtn2').textContent = lang === 'en' ? 'Русский' : 'English';
   $('mute').textContent = T('Звук: ' + (muted ? 'выкл' : 'вкл'));
   document.title = T('Бриллиантовые шахматы');
-  engText(); render();
+  engText(); renderMyEdits(); render();
 }
 function toggleLang() { lang = lang === 'en' ? 'ru' : 'en'; applyLang(); }
 
@@ -233,7 +260,7 @@ let flipped = false, sel = null, legal = [], muted = false, busy = false;
 let cls = [];          // классификация каждого полухода (или null — ещё считается)
 let gen = 0;           // номер партии, чтобы игнорировать старые ответы движка
 const $ = id => document.getElementById(id);
-const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, lvl: +$('lvl').value });
+const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, lvl: +$('lvl').value });
 
 // ---------- Звук ----------
 const snd = n => { const a = new Audio('a/' + n + '.mp3'); a.preload = 'auto'; return a; };
@@ -321,7 +348,7 @@ const LV = [[0, 1, 80], [3, 2, 150], [6, 4, 250], [9, 6, 400], [12, 8, 600], [15
 function botMove() {
   const g = gen; if (!bot && engineOK !== false) bot = Engine();
   if (!bot || engineOK === false) return simpleBot();
-  const [skill, depth, mt] = LV[opt().lvl];
+  const [skill, depth, mt] = LV[isMit() ? 7 : opt().lvl];
   thinking(true);
   const ply0 = game.history().length;
   setTimeout(() => { if (g === gen && game.history().length === ply0 && busy) { engineOK = false; engStatus(); } }, 12000);
@@ -339,7 +366,7 @@ function botMove() {
   });
 }
 function thinking(on) {
-  const botC = opt().opp === 'sf-w' ? 'b' : 'w';
+  const botC = humanColor() === 'w' ? 'b' : 'w';
   const topColor = flipped ? 'w' : 'b';
   $(botC === topColor ? 'tTop' : 'tBot').textContent = on ? T('думает…') : '';
 }
@@ -410,7 +437,8 @@ async function classifySF(ply, mv, fenBefore, fenAfter, nLegal) {
 function sqXY(sq) { const f = files.indexOf(sq[0]), r = +sq[1] - 1; return flipped ? { x: 7 - f, y: r } : { x: f, y: 7 - r }; }
 function xyToSq(x, y) { return flipped ? files[7 - x] + (y + 1) : files[x] + (8 - y); }
 let startFen = null;
-function humanColor() { return opt().opp === 'sf-b' ? 'b' : 'w'; }
+function humanColor() { return ['sf-b', 'mit-b'].includes(opt().opp) ? 'b' : 'w'; }
+const isMit = () => opt().opp.startsWith('mit');
 function isHumanTurn() { return opt().opp === 'pvp' || game.turn() === humanColor(); }
 function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 
@@ -444,9 +472,12 @@ function render() {
     B.appendChild(b);
   }
   const o = opt(); const topColor = flipped ? 'w' : 'b', botColor = flipped ? 'b' : 'w';
-  const nameOf = c => T(o.opp === 'pvp' ? (c === 'w' ? 'Белые' : 'Чёрные') : (c === humanColor() ? 'Вы' : 'Stockfish'));
+  const isBot = c => o.opp !== 'pvp' && c !== humanColor();
+  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? T('Вы') : isMit() ? 'Mittens' : 'Stockfish';
   $('nTop').textContent = nameOf(topColor); $('nBot').textContent = nameOf(botColor);
-  $('avTop').src = `a/${topColor}k.png`; $('avBot').src = `a/${botColor}k.png`;
+  $('avTop').src = isBot(topColor) && isMit() ? 'a/mittens.png' : `a/${topColor}k.png`;
+  $('avBot').src = isBot(botColor) && isMit() ? 'a/mittens.png' : `a/${botColor}k.png`;
+  $('eTop').textContent = eloText(topColor, isBot(topColor)); $('eBot').textContent = eloText(botColor, isBot(botColor));
   $('pTop').classList.toggle('turn', game.turn() === topColor && !game.game_over());
   $('pBot').classList.toggle('turn', game.turn() === botColor && !game.game_over());
   renderMoves(); renderStats(); drawMarks();
@@ -495,6 +526,74 @@ function react(c, mv) {
   lastScream = n; stopScreams(); play(SND[n]); curScream = SND[n]; curPrio = prio;
 }
 
+// ---------- Рейтинг по оценке Stockfish ----------
+let acc = [];
+function trackAcc(ply, mv, fb, fa) {
+  if (engineOK === false) return;
+  const g = gen;
+  Promise.all([analyze(fb), analyze(fa)]).then(([a, b]) => {
+    if (g !== gen || a.none || b.none) return;
+    const sgn = mv.color === 'w' ? 1 : -1;
+    const loss = Math.max(0, winP(a.cp * sgn) - winP(b.cp * sgn));
+    acc[ply] = { c: mv.color, v: Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669)) };
+    $('eTop').textContent = eloText(flipped ? 'w' : 'b', opt().opp !== 'pvp' && (flipped ? 'w' : 'b') !== humanColor());
+    $('eBot').textContent = eloText(flipped ? 'b' : 'w', opt().opp !== 'pvp' && (flipped ? 'b' : 'w') !== humanColor());
+  });
+}
+const ELO_TAB = [[0, 100], [40, 250], [50, 450], [60, 800], [70, 1200], [75, 1450], [80, 1750], [85, 2050], [90, 2400], [95, 2750], [100, 3200]];
+function accToElo(a) {
+  for (let i = 1; i < ELO_TAB.length; i++) if (a <= ELO_TAB[i][0]) { const [x0, y0] = ELO_TAB[i - 1], [x1, y1] = ELO_TAB[i]; return Math.round((y0 + (a - x0) / (x1 - x0) * (y1 - y0)) / 10) * 10; }
+  return 3200;
+}
+function eloText(c, bot) {
+  if (bot) return isMit() ? '(1)' : '(' + T('ур.') + ' ' + (opt().lvl + 1) + ')';
+  if (engineOK === false) return '';
+  const xs = acc.filter(x => x && x.c === c).map(x => x.v);
+  if (xs.length < 3) return xs.length || game.history().length ? '(' + T('Stockfish оценивает…') + ')' : '';
+  const a = xs.reduce((p, q) => p + q, 0) / xs.length;
+  return `(~${accToElo(a)}, ${T('точность')} ${a.toFixed(0)}%)`;
+}
+// ---------- Mittens ----------
+const MIT = {
+  start: [['Мяу. Привет, я Mittens. У меня рейтинг 1.', 'Meow. Hi, I am Mittens. My rating is 1.'], ['Сыграем? Обещаю быть мягкой. Мяу.', 'Shall we play? I promise to be gentle. Meow.']],
+  move: [['Мяу.', 'Meow.'], ['Рейтинг 1 — это просто число.', 'A rating of 1 is just a number.'], ['Я уже посчитала, чем это закончится.', 'I have already calculated how this ends.'],
+    ['Мур-мур… интересный ход. Для человека.', 'Purr… an interesting move. For a human.'], ['Не торопись. Времени у тебя всё равно нет.', 'Take your time. You are out of it anyway.'],
+    ['Ты правда думал, что это сработает?', 'Did you really think that would work?'], ['Мяу. Твой король выглядит одиноко.', 'Meow. Your king looks lonely.']],
+  capture: [['Ням. Спасибо за фигуру.', 'Yum. Thanks for the piece.'], ['Эта фигура мне больше не мешает. Мяу.', 'That piece will not bother me anymore. Meow.'], ['Вкусно.', 'Tasty.']],
+  win: [['Мяу. Я победила. Как всегда.', 'Meow. I won. As always.'], ['Не расстраивайся. Мне проигрывают все.', 'Do not be sad. Everyone loses to me.']],
+  lose: [['…мяу?! Этого не может быть.', '…meow?! This cannot be.'], ['Ладно. В этот раз ты победил. В этот раз.', 'Fine. You won this time. This time.']],
+};
+let bubT = null;
+function hideBubbles() { ['bubTop', 'bubBot'].forEach(id => $(id).style.display = 'none'); }
+function mitSay(kind) {
+  if (!isMit()) return;
+  const arr = MIT[kind]; const ph = arr[Math.floor(Math.random() * arr.length)][lang === 'en' ? 1 : 0];
+  const botTop = (flipped ? 'w' : 'b') !== humanColor();
+  hideBubbles(); const b = $(botTop ? 'bubTop' : 'bubBot');
+  b.textContent = ph; b.style.display = 'block';
+  clearTimeout(bubT); bubT = setTimeout(hideBubbles, 3500);
+}
+
+// ---------- Свои эдиты ----------
+const myEdits = []; // {name, url}
+function renderMyEdits() {
+  const el = $('myEdits'); el.innerHTML = '';
+  if (!myEdits.length) { el.textContent = T('Своих эдитов пока нет. Они живут до перезагрузки страницы.'); return; }
+  myEdits.forEach((e, i) => {
+    const d = document.createElement('div'); const n = document.createElement('span'); n.textContent = e.name;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = T('Удалить');
+    x.onclick = () => { URL.revokeObjectURL(e.url); myEdits.splice(i, 1); renderMyEdits(); };
+    d.append(n, x); el.appendChild(d);
+  });
+}
+function pickEdit(st) {
+  const mode = opt().editSrc;
+  const all = [...['witty', 'levy', 'magnus'].map(k => ({ url: STREAMERS[k].edit, col: STREAMERS[k].col })), ...myEdits.map(e => ({ url: e.url, col: '#81b64c' }))];
+  if (mode === 'mine' && myEdits.length) { const e = myEdits[Math.floor(Math.random() * myEdits.length)]; return { url: e.url, col: '#81b64c' }; }
+  if (mode === 'any') return all[Math.floor(Math.random() * all.length)];
+  return { url: st.edit, col: st.col };
+}
+
 // ---------- Ход ----------
 function doMove(m) {
   const fenBefore = game.fen(); const nLegal = game.moves().length;
@@ -508,6 +607,7 @@ function doMove(m) {
   else if (r.captured) play(S.capture);
   else play(S.move);
   const o = opt();
+  trackAcc(ply, r, fenBefore, fenAfter);
   if (o.ev === 'fixed') { cls[ply] = r.color === 'w' ? o.w : o.b; react(cls[ply], r); }
   else {
     cls[ply] = null;
@@ -517,6 +617,8 @@ function doMove(m) {
     });
     analyze(fenAfter).then(a => { if (g === gen && game.fen() === fenAfter) setEval(a.cp); });
   }
+  if (isMit() && r.color !== humanColor() && !game.in_checkmate() && Math.random() < 0.35) setTimeout(() => mitSay(r.captured ? 'capture' : 'move'), 400);
+  if (isMit() && game.in_checkmate()) mitSay(r.color === humanColor() ? 'lose' : 'win');
   render();
   if (game.in_checkmate()) { setTimeout(showMate, 900); return true; }
   if (game.game_over()) { setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
@@ -529,8 +631,9 @@ function showMate() {
   $('mateTxt').textContent = lang === 'en' ? 'CHECKMATE!! ' + T(winner) + ' wins' : 'МАТ!! ' + winner + ' победили';
   stopScreams();
   const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
-  $('mateTxt').parentNode.style.color = st.col; $('edit').style.boxShadow = '0 0 40px ' + st.col;
-  if (!$('edit').src.endsWith(st.edit)) $('edit').src = st.edit;
+  const ed = pickEdit(st);
+  $('mateTxt').parentNode.style.color = ed.col; $('edit').style.boxShadow = '0 0 40px ' + ed.col;
+  if ($('edit').src !== new URL(ed.url, location.href).href) $('edit').src = ed.url;
   $('mate').style.display = 'flex';
   const v = $('edit'); v.currentTime = 0; v.muted = muted; v.play().catch(() => {});
 }
@@ -622,7 +725,7 @@ window.addEventListener('pointerup', e => {
 function syncUI() {
   const o = opt();
   $('fixedBox').classList.toggle('hide', o.ev !== 'fixed');
-  $('lvlBox').classList.toggle('hide', o.opp === 'pvp');
+  $('lvlBox').classList.toggle('hide', o.opp === 'pvp' || o.opp.startsWith('mit'));
   $('scrBox').classList.toggle('hide', o.st === 'magnus');
   $('evalbar').style.display = o.ev === 'sf' ? 'block' : 'none';
 }
@@ -631,11 +734,12 @@ function newGame() {
   if (opt().opp === 'test-k') { startFen = '4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1'; game.load(startFen); } sel = null; legal = []; cls = []; busy = false;
   if (ana) ana.stop(); if (bot) bot.stop();
   $('tTop').textContent = $('tBot').textContent = '';
-  const o = opt(); flipped = o.opp === 'sf-b';
+  const o = opt(); flipped = humanColor() === 'b'; acc = []; hideBubbles();
   $('promo').style.display = 'none'; syncUI(); setEval(0);
   if (o.ev === 'sf') analyze(game.fen());
   render();
-  if (o.opp === 'sf-b') { busy = true; setTimeout(botMove, 500); }
+  if (o.opp !== 'pvp' && humanColor() === 'b') { busy = true; setTimeout(botMove, 500); }
+  if (isMit()) setTimeout(() => mitSay('start'), 600);
 }
 $('newg').onclick = newGame; $('mateNew').onclick = newGame;
 $('opp').onchange = newGame; $('streamer').onchange = syncUI; $('evalMode').onchange = newGame;
@@ -647,7 +751,7 @@ $('flip').onclick = () => { flipped = !flipped; render(); };
 $('undo').onclick = () => {
   if (busy) return;
   gen++; game.undo(); if (opt().opp !== 'pvp' && game.turn() !== humanColor()) game.undo();
-  cls.length = game.history().length; sel = null; legal = [];
+  cls.length = game.history().length; acc.length = cls.length; sel = null; legal = [];
   // пересчитать «висящие» оценки после отмены
   if (opt().ev === 'sf') {
     const h = game.history({ verbose: true }); const g = gen; const t = startFen ? new Chess(startFen) : new Chess();
@@ -691,7 +795,7 @@ async function runDemo() {
     await waitMedia(a, ((a.duration || 10) + 1) * 1000); a.pause();
   }
   v.style.display = '';
-  for (const [src, label, col] of DEMO_EDITS) {
+  for (const [src, label, col] of [...DEMO_EDITS, ...myEdits.map(e => [e.url, T('Мой эдит') + ': ' + e.name, '#81b64c'])]) {
     if (id !== demoRun) return;
     t.textContent = T(label); t.parentNode.style.color = col; v.style.boxShadow = '0 0 40px ' + col;
     v.src = src; v.currentTime = 0; v.muted = false; v.play().catch(() => {});
@@ -705,6 +809,13 @@ function endDemo() {
   $('edit').style.display = ''; hideMate();
 }
 $('demo').onclick = runDemo;
+$('addEdit').onclick = () => $('editFile').click();
+$('editFile').onchange = e => {
+  [...e.target.files].forEach(f => myEdits.push({ name: f.name, url: URL.createObjectURL(f) }));
+  e.target.value = ''; renderMyEdits();
+  if (myEdits.length && $('editSrc').value === 'streamer') { $('editSrc').value = 'mine'; $('editSrc')._upd && $('editSrc')._upd(); }
+};
+renderMyEdits();
 
 // ---------- Свои кнопки выбора вместо выпадающих списков ----------
 const PICK_ICONS = { wCls: 1, bCls: 1 };
