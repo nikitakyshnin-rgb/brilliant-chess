@@ -8,13 +8,15 @@ const cfg = Object.assign({ board: 'classic', piece: 'normal', crazy: false, sec
 const ach = LS('ach') || {};
 let hist = LS('hist') || [];
 const BUILTIN = ['a/edit.mp4', 'a/levy_edit.mp4', 'a/magnus_edit.mp4'];
+const mateOn = () => { const m = g('mate'); return !!m && getComputedStyle(m).display !== 'none'; };
+const over = () => { try { return game.game_over(); } catch (e) { return false; } };
+const sndBusy = () => { try { return Object.values(SND).some(a => !a.paused); } catch (e) { return false; } };
 
 // ---------- хранилище файлов (IndexedDB) ----------
 const dbp = new Promise(r => { try { const q = indexedDB.open('bx', 1); q.onupgradeneeded = () => q.result.createObjectStore('f', { keyPath: 'id', autoIncrement: true }); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch (e) { r(null); } });
 const tx = async (m, f) => { const d = await dbp; if (!d) return []; return new Promise(r => { const q = f(d.transaction('f', m).objectStore('f')); q.onsuccess = () => r(q.result); q.onerror = () => r([]); }); };
 let files = [], site = {};
 const reload = async () => { files = (await tx('readonly', s => s.getAll())) || []; };
-// готовые эдиты с сайта: по умолчанию три видео из папки a/, свой список можно задать в a/edits.json
 const loadSite = async () => {
   site = { blunder: BUILTIN.slice(), brilliant: BUILTIN.slice(), secret: BUILTIN.slice(), clip: BUILTIN.slice(), voice: [] };
   try { const r = await fetch('a/edits.json?' + Date.now()); if (r.ok) { const j = await r.json(); Object.keys(j).forEach(k => { if (Array.isArray(j[k])) site[k] = j[k].map(n => n.includes('/') ? n : 'a/' + n); }); } } catch (e) {}
@@ -33,7 +35,7 @@ st.textContent = `
 #bxp .r{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#3c3a37;border-radius:6px;padding:6px 8px;margin-top:4px;font-size:13px}
 #bxp button{padding:7px 10px;font-size:13px}#bxp .gr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #bxp button.on{background:#81b64c}
-#bxv{position:fixed;inset:0;z-index:300;background:#000;display:none;align-items:center;justify-content:center}
+#bxv{position:fixed;inset:0;z-index:90;background:#000;display:none;align-items:center;justify-content:center}
 #bxv video{max-width:100%;max-height:100%}
 #bxv .cap{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(20px,6vw,44px);color:#fff;text-shadow:0 0 8px #000,2px 2px #f0f}
 #bxt{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:400;background:#fff;color:#222;padding:10px 16px;border-radius:10px;font-weight:700;display:none;box-shadow:0 4px 16px rgba(0,0,0,.5)}
@@ -67,18 +69,20 @@ const ACH = { first_br: 'Первый бриллиант', br3: 'Ювелир: 3
 // ---------- воспроизведение эдитов ----------
 const ov = document.createElement('div'); ov.id = 'bxv'; ov.innerHTML = '<video playsinline></video><div class="cap"></div>'; document.body.appendChild(ov);
 const mv = ov.querySelector('video'), cap = ov.querySelector('.cap');
-let mOn = false, mt;
+let mOn = false, mt, va = null;
 function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onerror = null; mv.style.cssText = ''; ov.style.display = 'none'; cap.textContent = ''; }
 ov.onclick = stopM;
+function quiet() { try { stopScreams(); } catch (e) {} if (va) { try { va.pause(); } catch (e) {} va = null; } }
 function playEdit(cat) {
-  const m = g('mate'); if (mOn || (m && m.style.display === 'flex')) return false;
+  if (mOn || mateOn() || over()) return false;
   const f = pick(pool(cat)); if (!f) return false;
+  quiet();
   mOn = true; cap.textContent = ''; mv.style.cssText = ''; mv.src = urlOf(f); mv.muted = !!muted; mv.currentTime = 0;
   ov.style.display = 'flex'; mv.onended = stopM; mv.onerror = stopM; mv.play().catch(stopM); return true;
 }
 function montage(n) {
   const srcs = [...new Set(Object.keys(CATS).filter(c => c !== 'voice').flatMap(c => pool(c)).map(urlOf))];
-  stopM(); mOn = true; ov.style.display = 'flex'; let k = 0;
+  stopM(); quiet(); mOn = true; ov.style.display = 'flex'; let k = 0;
   const MEM = ['WOW', 'БРУУУ', 'НЕЕЕТ', 'СИГМА', 'GG', '!!', 'ЗЕВОК', 'BRILLIANT', 'АХАХА'];
   const cut = () => {
     if (!mOn) return; if (n && k >= n) return stopM(); k++;
@@ -95,17 +99,19 @@ function montage(n) {
   cut();
 }
 function voice() {
-  if (muted) return; const f = pick(pool('voice'));
-  if (f) { const a = new Audio(urlOf(f)); a.play().catch(() => {}); } else if (typeof SND !== 'undefined') play(pick(Object.values(SND)));
+  if (muted || mOn || mateOn() || over() || sndBusy()) return;
+  const f = pick(pool('voice')); if (!f) return;
+  if (va) { try { va.pause(); } catch (e) {} }
+  va = new Audio(urlOf(f)); va.play().catch(() => {});
 }
 
 // ---------- безумие ----------
 function crazyMove() {
+  if (over() || mateOn() || mOn) return;
   const b = g('board'), r = Math.floor(Math.random() * 7);
   if (r === 0) anim(b, 'bxshake'); else if (r === 1) anim(b, 'bxspin', 900); else if (r === 2) anim(document.body, 'bxhue');
   else if (r === 3) rain(['🤡', '💀', '🔥', '😂', '🗿', '🍌', '👽'], 40); else if (r === 4) { toast(pick(['БРУУУ', 'СИГМА 🗿', 'НЕЕЕТ!!', 'ЭТО ЗЕВОК?', 'WOW!!', 'ОООО ДА'])); }
   else if (r === 5) voice(); else if (Math.random() < .5) montage(5);
-  if (Math.random() < .4) voice();
 }
 
 // ---------- отслеживание партии ----------
@@ -113,8 +119,8 @@ const hc = () => typeof humanColor === 'function' ? humanColor() : 'w';
 let last = 0, queue = [], saved = false, snap = [], sBr = 0, sBl = 0, sPromo = false, sHumanBl = false;
 function handle(c, i) {
   const mover = i % 2 === 0 ? 'w' : 'b', mine = mover === hc() || opt().opp === 'pvp';
-  if (c === 'brilliant') { if (mine) { sBr++; award('first_br', ACH.first_br); if (sBr >= 3) award('br3', ACH.br3); } if (cfg.fx) rain(['💎', '✨', '🎉'], 30); playEdit('brilliant'); voice(); }
-  else if (c === 'blunder') { if (mine) { sBl++; sHumanBl = true; if (sBl >= 5) award('blunder5', ACH.blunder5); } if (cfg.fx) anim(g('board'), 'bxshake'); playEdit('blunder'); }
+  if (c === 'brilliant') { if (mine) { sBr++; award('first_br', ACH.first_br); if (sBr >= 3) award('br3', ACH.br3); } if (cfg.fx && !over()) rain(['💎', '✨', '🎉'], 30); playEdit('brilliant'); }
+  else if (c === 'blunder') { if (mine) { sBl++; sHumanBl = true; if (sBl >= 5) award('blunder5', ACH.blunder5); } if (cfg.fx && !over()) anim(g('board'), 'bxshake'); playEdit('blunder'); }
 }
 function series() {
   const c = new Chess(), out = []; const v0 = cache[c.fen()]; out.push(v0 ? v0.cp : 0);
@@ -142,6 +148,7 @@ function finish() {
 setInterval(() => {
   try {
     if (typeof game === 'undefined') return;
+    if (mOn && mateOn()) stopM();
     const n = game.history().length;
     if (n < last) { if (n === 0 && last >= 2 && !saved) { hist.unshift({ t: Date.now(), moves: snap, res: 'Прервана', bot: BOTS[opt().bot] ? BOTS[opt().bot].name : '?', ev: [] }); hist = hist.slice(0, 50); SV('hist', hist); } if (n === 0) { saved = false; sBr = sBl = 0; sHumanBl = false; } queue = queue.filter(x => x.i < n); last = n; }
     if (n > last) {
@@ -151,7 +158,7 @@ setInterval(() => {
       if (Math.random() < cfg.secret && playEdit('secret')) award('secret_seen', ACH.secret_seen);
     }
     queue = queue.filter(q => { const c = cls[q.i]; if (c) { handle(c, q.i); return false; } return Date.now() - q.t < 8000; });
-    if (game.game_over() && !saved && n > 0) { saved = true; snap = game.history(); finish(); }
+    if (game.game_over() && !saved && n > 0) { saved = true; snap = game.history(); if (mOn) stopM(); finish(); }
     snap = game.history(); drawGraph();
   } catch (e) {}
 }, 400);
