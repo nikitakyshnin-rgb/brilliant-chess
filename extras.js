@@ -93,7 +93,7 @@ const ACH = { first_br: 'Первый бриллиант', br3: 'Ювелир: 3
 const ov = document.createElement('div'); ov.id = 'bxv'; ov.innerHTML = '<video playsinline></video><div class="cap"></div>'; document.body.appendChild(ov);
 const mv = ov.querySelector('video'), cap = ov.querySelector('.cap');
 let mOn = false, mt, va = null;
-function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onerror = null; mv.style.cssText = ''; mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on'); ov.classList.remove('bxv-on'); setTimeout(() => { if (!mOn) ov.style.display = 'none'; }, 240); cap.textContent = ''; }
+function stopM() { mOn = false; clearTimeout(mt); mv.pause(); mv.onended = null; mv.onloadedmetadata = null; mv.onloadeddata = null; mv.onerror = null; mv.style.cssText = ''; mv.classList.remove('bxv-frame'); cap.classList.remove('bxv-cap-on'); ov.classList.remove('bxv-on'); setTimeout(() => { if (!mOn) ov.style.display = 'none'; }, 240); cap.textContent = ''; }
 ov.onclick = stopM;
 function quiet() { try { stopScreams(); } catch (e) {} if (va) { try { va.pause(); } catch (e) {} va = null; } }
 function playEdit(cat) {
