@@ -101,19 +101,19 @@ select{display:none!important}
       <h3>Игра</h3>
       <label class="f">Соперник
         <select id="opp">
-          <option value="sf-w">Против Stockfish (вы белые)</option>
-          <option value="sf-b">Против Stockfish (вы чёрные)</option>
-          <option value="mit-w">Mittens (вы белые)</option>
-          <option value="mit-b">Mittens (вы чёрные)</option>
+          <option value="bot">Против бота</option>
           <option value="pvp">Вдвоём на одном телефоне</option>
           <option value="test-k">Тест: против бота с одним королём</option>
         </select>
       </label>
-      <label class="f" id="lvlBox">Сила Stockfish
-        <select id="lvl">
-          <option value="0">1 — новичок</option><option value="1">2</option><option value="2" selected>3 — любитель</option>
-          <option value="3">4</option><option value="4">5 — клубный</option><option value="5">6</option>
-          <option value="6">7 — мастер</option><option value="7">8 — максимум</option>
+      <label class="f" id="lvlBox">Бот
+        <select id="botSel"></select>
+      </label>
+      <label class="f" id="colBox">Ваш цвет
+        <select id="color">
+          <option value="w">Белые</option>
+          <option value="b">Чёрные</option>
+          <option value="r">Случайно</option>
         </select>
       </label>
       <label class="f">Оценка ходов
@@ -209,6 +209,7 @@ const EN = {
   'Бриллиантовый ход': 'Brilliant', 'Отличный ход': 'Great move', 'Лучший ход': 'Best move', 'Превосходно': 'Excellent', 'Хороший ход': 'Good',
   'Теоретический ход': 'Book move', 'Вынужденный ход': 'Forced', 'Неточность': 'Inaccuracy', 'Ошибка': 'Mistake', 'Упущенная возможность': 'Miss', 'Зевок': 'Blunder',
   'Эдит Witty Alien': 'Witty Alien edit', 'Эдит GothamChess': 'GothamChess edit', 'Эдит Магнуса Карлсена': 'Magnus Carlsen edit',
+  'Против бота': 'Vs a bot', 'Бот': 'Bot', 'Ваш цвет': 'Your color', 'Случайно': 'Random',
   'Mittens (вы белые)': 'Mittens (you are White)', 'Mittens (вы чёрные)': 'Mittens (you are Black)',
   'ур.': 'lvl', 'Stockfish оценивает…': 'Stockfish is rating…', 'точность': 'accuracy',
   'Свои эдиты': 'Your edits', 'Эдит при мате': 'Edit on checkmate', 'Эдит стримера': "Streamer's edit", 'Мой эдит': 'My edit', 'Случайный из всех': 'Random from all',
@@ -260,7 +261,7 @@ let flipped = false, sel = null, legal = [], muted = false, busy = false;
 let cls = [];          // классификация каждого полухода (или null — ещё считается)
 let gen = 0;           // номер партии, чтобы игнорировать старые ответы движка
 const $ = id => document.getElementById(id);
-const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, lvl: +$('lvl').value });
+const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value });
 
 // ---------- Звук ----------
 const snd = n => { const a = new Audio('a/' + n + '.mp3'); a.preload = 'auto'; return a; };
@@ -344,11 +345,65 @@ function analyze(fen) {
     }
   });
 }
-const LV = [[0, 1, 80], [3, 2, 150], [6, 4, 250], [9, 6, 400], [12, 8, 600], [15, 11, 900], [18, 14, 1300], [20, 18, 2000]];
+// ---------- Боты ----------
+function letterAv(ch, col) {
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="${col}"/><text x="32" y="43" font-size="32" font-family="Arial" font-weight="bold" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
+}
+const FAKE = 'transform:scaleX(-1);filter:hue-rotate(150deg) saturate(1.8)';
+const BOTS = {};
+[
+  ['jimmy', 'Jimmy', 100], ['martin', 'Martin', 250], ['elani', 'Elani', 400], ['aron', 'Aron', 700], ['emir', 'Emir', 1000],
+  ['sven', 'Sven', 1100], ['nelson', 'Nelson', 1300], ['antonio', 'Antonio', 1500], ['isabel', 'Isabel', 1600], ['wally', 'Wally', 1800],
+  ['li', 'Li', 2000], ['yusuf', 'Yusuf', 2200], ['noam', 'Noam', 2400], ['komodo', 'Komodo', 2700], ['stockfish', 'Stockfish', 3000],
+].forEach(([id, name, elo], i) => BOTS[id] = { name, elo, show: String(elo), av: letterAv(name[0], `hsl(${i * 24},55%,42%)`), style: 'engine', group: 'chess.com' });
+Object.assign(BOTS, {
+  magnus:   { name: 'Magnus Carlsen', elo: 2804, show: '2804', av: 'a/av/magnus.jpg', style: 'engine', st: 'magnus' },
+  mangus:   { name: 'Mangus', elo: 300, show: '300', av: 'a/av/magnus.jpg', avStyle: FAKE, style: 'engine', st: 'magnus' },
+  hikaru:   { name: 'Hikaru Nakamura', elo: 2792, show: '2792', av: 'a/av/hikaru.jpg', style: 'engine' },
+  nikaru:   { name: 'Nikaru Hikamura', elo: 200, show: '200', av: 'a/av/hikaru.jpg', avStyle: FAKE, style: 'engine' },
+  levy:     { name: 'GothamChess (Levy Rozman)', elo: 2318, show: '2318', av: 'a/av/levy.jpg', style: 'engine', st: 'levy' },
+  rozmarine:{ name: 'Levy Rozmarine', elo: 250, show: '250', av: 'a/av/levy.jpg', avStyle: FAKE, style: 'engine', st: 'levy' },
+  witty:    { name: 'Witty Alien', elo: 2181, show: '2181', av: 'a/av/witty.jpg', style: 'engine', st: 'witty' },
+  wityy:    { name: 'Wityy Alein', elo: 150, show: '150', av: 'a/av/witty.jpg', avStyle: FAKE, style: 'engine', st: 'witty' },
+  mittens:  { name: 'Mittens', elo: 3000, show: '1', av: 'a/mittens.png', style: 'mittens' },
+  mitens:   { name: 'Mitens', elo: 0, show: '1', av: 'a/mittens.png', avStyle: FAKE, style: 'dumb' },
+});
+const BOT_ORDER = ['mittens', 'mitens', 'magnus', 'mangus', 'hikaru', 'nikaru', 'levy', 'rozmarine', 'witty', 'wityy',
+  'jimmy', 'martin', 'elani', 'aron', 'emir', 'sven', 'nelson', 'antonio', 'isabel', 'wally', 'li', 'yusuf', 'noam', 'komodo', 'stockfish'];
+BOT_ORDER.forEach(id => $('botSel').insertAdjacentHTML('beforeend', `<option value="${id}">${BOTS[id].name} — ${BOTS[id].show}</option>`));
+$('botSel').value = 'nelson';
+const curBot = () => BOTS[opt().bot] || BOTS.nelson;
+function eloParams(e) {
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  return { rand: e < 1200 ? (1200 - e) / 1200 * 0.55 : 0, skill: cl(Math.round((e - 500) / 120), 0, 20), depth: cl(Math.round(e / 180), 1, 18), mt: Math.round(60 + e / 2.5) };
+}
+function dumbMove() {
+  // Mitens: выбирает ход, после которого соперник выигрывает больше всего
+  const g = new Chess(game.fen()); const me = g.turn(); let best = null, bv = Infinity;
+  for (const m of g.moves({ verbose: true })) {
+    g.move(m);
+    let v = g.in_checkmate() ? 1e6 : sSearch(g, 1, -Infinity, Infinity, g.turn() === 'w');
+    v = me === 'w' ? v : -v; v += Math.random() * 30;
+    g.undo(); if (v < bv) { bv = v; best = m; }
+  }
+  return best;
+}
 function botMove() {
   const g = gen; if (!bot && engineOK !== false) bot = Engine();
   if (!bot || engineOK === false) return simpleBot();
-  const [skill, depth, mt] = LV[isMit() ? 7 : opt().lvl];
+  const B0 = curBot();
+  if (B0.style === 'dumb' || (B0.style === 'engine' && Math.random() < eloParams(B0.elo).rand)) {
+    // слабые боты иногда делают случайный ход, Mitens — всегда худший
+    thinking(true);
+    setTimeout(() => {
+      thinking(false); if (g !== gen || game.game_over()) { busy = false; return; }
+      const ms = game.moves({ verbose: true }); const m = B0.style === 'dumb' ? dumbMove() : ms[Math.floor(Math.random() * ms.length)];
+      busy = false; doMove({ from: m.from, to: m.to, promotion: 'q' });
+    }, 350 + Math.random() * 400);
+    return;
+  }
+  const P = B0.style === 'mittens' ? { skill: 20, depth: 18, mt: 2000 } : eloParams(B0.elo);
+  const skill = P.skill, depth = P.depth, mt = P.mt;
   thinking(true);
   const ply0 = game.history().length;
   setTimeout(() => { if (g === gen && game.history().length === ply0 && busy) { engineOK = false; engStatus(); } }, 12000);
@@ -437,8 +492,9 @@ async function classifySF(ply, mv, fenBefore, fenAfter, nLegal) {
 function sqXY(sq) { const f = files.indexOf(sq[0]), r = +sq[1] - 1; return flipped ? { x: 7 - f, y: r } : { x: f, y: 7 - r }; }
 function xyToSq(x, y) { return flipped ? files[7 - x] + (y + 1) : files[x] + (8 - y); }
 let startFen = null;
-function humanColor() { return ['sf-b', 'mit-b'].includes(opt().opp) ? 'b' : 'w'; }
-const isMit = () => opt().opp.startsWith('mit');
+let humanCol = 'w';
+function humanColor() { return opt().opp === 'pvp' ? 'w' : humanCol; }
+const isMit = () => opt().opp !== 'pvp' && ['mittens', 'mitens'].includes(opt().bot);
 function isHumanTurn() { return opt().opp === 'pvp' || game.turn() === humanColor(); }
 function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 
@@ -450,6 +506,8 @@ function render() {
   if (last) { const c = lc ? hexA(CLS[lc].col, .55) : 'rgba(255,255,51,.5)'; add('', last.from, c); add('', last.to, c); }
   if (game.in_check()) game.SQUARES.forEach(s => { const p = game.get(s); if (p && p.type === 'k' && p.color === game.turn()) add('chk', s); });
   if (sel) add('sel', sel);
+  if (premove) { add('', premove.from, 'rgba(244,42,50,.55)'); add('', premove.to, 'rgba(244,42,50,.55)'); }
+  if (preSel) { add('', preSel, 'rgba(244,42,50,.45)'); preTargets.forEach(t => add(game.get(t) ? 'ring' : 'dot', t)); }
   legal.forEach(m => add(game.get(m.to) ? 'ring' : 'dot', m.to));
   for (let i = 0; i < 8; i++) {
     const light = '#ebecd0', dark = '#739552';
@@ -473,10 +531,10 @@ function render() {
   }
   const o = opt(); const topColor = flipped ? 'w' : 'b', botColor = flipped ? 'b' : 'w';
   const isBot = c => o.opp !== 'pvp' && c !== humanColor();
-  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? T('Вы') : isMit() ? 'Mittens' : 'Stockfish';
+  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? T('Вы') : curBot().name;
   $('nTop').textContent = nameOf(topColor); $('nBot').textContent = nameOf(botColor);
-  $('avTop').src = isBot(topColor) && isMit() ? 'a/mittens.png' : `a/${topColor}k.png`;
-  $('avBot').src = isBot(botColor) && isMit() ? 'a/mittens.png' : `a/${botColor}k.png`;
+  const setAv = (id, c) => { const im = $(id); if (isBot(c)) { im.src = curBot().av; im.style.cssText = 'width:30px;height:30px;border-radius:4px;object-fit:cover;' + (curBot().avStyle || ''); } else { im.src = `a/${c}k.png`; im.style.cssText = ''; } };
+  setAv('avTop', topColor); setAv('avBot', botColor);
   $('eTop').textContent = eloText(topColor, isBot(topColor)); $('eBot').textContent = eloText(botColor, isBot(botColor));
   $('pTop').classList.toggle('turn', game.turn() === topColor && !game.game_over());
   $('pBot').classList.toggle('turn', game.turn() === botColor && !game.game_over());
@@ -546,7 +604,7 @@ function accToElo(a) {
   return 3200;
 }
 function eloText(c, bot) {
-  if (bot) return isMit() ? '(1)' : '(' + T('ур.') + ' ' + (opt().lvl + 1) + ')';
+  if (bot) return '(' + curBot().show + ')';
   if (engineOK === false) return '';
   const xs = acc.filter(x => x && x.c === c).map(x => x.v);
   if (xs.length < 3) return xs.length || game.history().length ? '(' + T('Stockfish оценивает…') + ')' : '';
@@ -565,9 +623,16 @@ const MIT = {
 };
 let bubT = null;
 function hideBubbles() { ['bubTop', 'bubBot'].forEach(id => $(id).style.display = 'none'); }
+const MITF = {
+  start: [['Мяу? Я Mitens. Почти как Mittens, только лучше. Наверное.', 'Meow? I am Mitens. Almost like Mittens, but better. Probably.']],
+  move: [['Держи, мне не жалко.', 'Here, have it, I do not mind.'], ['Я так и задумывала. Наверное.', 'That was the plan. I think.'], ['Мяу… а как ходит конь?', 'Meow… how does the knight move again?'], ['Это гамбит! Кажется.', 'It is a gambit! I think.']],
+  capture: [['Ой. Я что-то съела?', 'Oops. Did I eat something?']],
+  win: [['Я победила?! Мяу!!!', 'I won?! Meow!!!']],
+  lose: [['Мяу. Ну и ладно, я всё равно котик.', 'Meow. Whatever, I am still a cat.'], ['Хорошая игра! Для тебя.', 'Good game! For you.']],
+};
 function mitSay(kind) {
   if (!isMit()) return;
-  const arr = MIT[kind]; const ph = arr[Math.floor(Math.random() * arr.length)][lang === 'en' ? 1 : 0];
+  const arr = (opt().bot === 'mitens' ? MITF : MIT)[kind]; const ph = arr[Math.floor(Math.random() * arr.length)][lang === 'en' ? 1 : 0];
   const botTop = (flipped ? 'w' : 'b') !== humanColor();
   hideBubbles(); const b = $(botTop ? 'bubTop' : 'bubBot');
   b.textContent = ph; b.style.display = 'block';
@@ -620,7 +685,8 @@ function doMove(m) {
   if (isMit() && r.color !== humanColor() && !game.in_checkmate() && Math.random() < 0.35) setTimeout(() => mitSay(r.captured ? 'capture' : 'move'), 400);
   if (isMit() && game.in_checkmate()) mitSay(r.color === humanColor() ? 'lose' : 'win');
   render();
-  if (game.in_checkmate()) { setTimeout(showMate, 900); return true; }
+  if (game.in_checkmate()) { premove = null; setTimeout(showMate, 900); return true; }
+  if (premove && o.opp !== 'pvp' && r.color !== humanColor()) tryPremove();
   if (game.game_over()) { setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
   if (o.opp !== 'pvp' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
   return true;
@@ -649,7 +715,33 @@ function askPromo(from, to) {
   });
   p.style.display = 'flex';
 }
+// ---------- Предварительный ход ----------
+let premove = null, preSel = null, preTargets = [];
+function pseudoTargets(sq) {
+  // ходы фигуры так, как будто сейчас ход игрока (для предхода)
+  const parts = game.fen().split(' '); parts[1] = humanColor(); parts[3] = '-';
+  const g = new Chess(parts.join(' '));
+  const t = new Set(g.moves({ square: sq, verbose: true }).map(m => m.to));
+  // плюс взятия на клетки, где сейчас стоят свои фигуры (вдруг их съедят)
+  const p = game.get(sq);
+  if (p) game.SQUARES.forEach(x => { const q = game.get(x); if (q && q.color === p.color && x !== sq) { const g2 = new Chess(parts.join(' ')); g2.remove(x); g2.put({ type: 'p', color: p.color === 'w' ? 'b' : 'w' }, x); if (g2.moves({ square: sq, verbose: true }).some(m => m.to === x)) t.add(x); } });
+  return [...t];
+}
+function cancelPremove() { if (premove || preSel) { premove = null; preSel = null; preTargets = []; render(); } }
+function tryPremove() {
+  if (!premove) return;
+  const pm = premove; premove = null; preSel = null; preTargets = [];
+  const m = game.moves({ verbose: true }).find(x => x.from === pm.from && x.to === pm.to);
+  if (m && isHumanTurn() && !game.game_over()) setTimeout(() => doMove({ from: m.from, to: m.to, promotion: 'q' }), 120);
+  else render();
+}
 function tapSquare(sq) {
+  if (opt().opp !== 'pvp' && !game.game_over() && !isHumanTurn()) {
+    const p = game.get(sq);
+    if (preSel && preTargets.includes(sq)) { premove = { from: preSel, to: sq }; preSel = null; preTargets = []; render(); return; }
+    if (p && p.color === humanColor()) { premove = null; preSel = sq; preTargets = pseudoTargets(sq); render(); return; }
+    cancelPremove(); return;
+  }
   if (busy || game.game_over() || !isHumanTurn()) return;
   const m = legal.find(x => x.to === sq);
   if (sel && m) {
@@ -707,7 +799,7 @@ B.addEventListener('contextmenu', e => e.preventDefault());
 B.addEventListener('pointerdown', e => {
   if (e.target.closest('#promo')) return;
   const sq = sqAt(e); if (!sq) return;
-  if (e.button === 2) { e.preventDefault(); rcStart = sq; return; }
+  if (e.button === 2) { e.preventDefault(); if (premove || preSel) { cancelPremove(); rcStart = null; return; } rcStart = sq; return; }
   if (e.button !== 0) return;
   marks.clear(); arrows.clear();
   tapSquare(sq);
@@ -725,7 +817,7 @@ window.addEventListener('pointerup', e => {
 function syncUI() {
   const o = opt();
   $('fixedBox').classList.toggle('hide', o.ev !== 'fixed');
-  $('lvlBox').classList.toggle('hide', o.opp === 'pvp' || o.opp.startsWith('mit'));
+  $('lvlBox').classList.toggle('hide', o.opp === 'pvp'); $('colBox').classList.toggle('hide', o.opp !== 'bot');
   $('scrBox').classList.toggle('hide', o.st === 'magnus');
   $('evalbar').style.display = o.ev === 'sf' ? 'block' : 'none';
 }
@@ -734,22 +826,25 @@ function newGame() {
   if (opt().opp === 'test-k') { startFen = '4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1'; game.load(startFen); } sel = null; legal = []; cls = []; busy = false;
   if (ana) ana.stop(); if (bot) bot.stop();
   $('tTop').textContent = $('tBot').textContent = '';
-  const o = opt(); flipped = humanColor() === 'b'; acc = []; hideBubbles();
+  const o = opt(); humanCol = o.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : o.color; if (o.opp === 'test-k') humanCol = 'w';
+  flipped = humanColor() === 'b'; acc = []; hideBubbles(); premove = null; preSel = null;
   $('promo').style.display = 'none'; syncUI(); setEval(0);
   if (o.ev === 'sf') analyze(game.fen());
   render();
-  if (o.opp !== 'pvp' && humanColor() === 'b') { busy = true; setTimeout(botMove, 500); }
+  if (o.opp !== 'pvp' && humanColor() === 'b') { busy = true; setTimeout(botMove, 700); }
   if (isMit()) setTimeout(() => mitSay('start'), 600);
 }
 $('newg').onclick = newGame; $('mateNew').onclick = newGame;
 $('opp').onchange = newGame; $('streamer').onchange = syncUI; $('evalMode').onchange = newGame;
-$('lvl').onchange = () => {};
+$('botSel').onchange = () => { const b = curBot(); if (b.st && $('streamer').value !== 'all') { $('streamer').value = b.st; $('streamer')._upd && $('streamer')._upd(); } newGame(); };
+$('color').onchange = newGame;
 $('wCls').onchange = $('bCls').onchange = () => {};
 $('close').onclick = () => { if (demoSkip) endDemo(); else hideMate(); };
 $('again').onclick = () => { if (demoSkip) { demoSkip(); return; } const v = $('edit'); v.currentTime = 0; v.play(); };
 $('flip').onclick = () => { flipped = !flipped; render(); };
 $('undo').onclick = () => {
   if (busy) return;
+  premove = null; preSel = null; preTargets = [];
   gen++; game.undo(); if (opt().opp !== 'pvp' && game.turn() !== humanColor()) game.undo();
   cls.length = game.history().length; acc.length = cls.length; sel = null; legal = [];
   // пересчитать «висящие» оценки после отмены
@@ -818,8 +913,9 @@ $('editFile').onchange = e => {
 renderMyEdits();
 
 // ---------- Свои кнопки выбора вместо выпадающих списков ----------
-const PICK_ICONS = { wCls: 1, bCls: 1 };
-function pickLabel(sel) { const o = sel.options[sel.selectedIndex]; return (PICK_ICONS[sel.id] ? `<img src="${ic(o.value)}">` : '') + o.textContent; }
+const PICK_ICONS = { wCls: 1, bCls: 1, botSel: 1 };
+const pickImg = (sel, v) => sel.id === 'botSel' ? `<img src="${BOTS[v].av}" style="width:22px;height:22px;border-radius:4px;object-fit:cover;${BOTS[v].avStyle || ''}">` : `<img src="${ic(v)}">`;
+function pickLabel(sel) { const o = sel.options[sel.selectedIndex]; return (PICK_ICONS[sel.id] ? pickImg(sel, o.value) : '') + o.textContent; }
 document.querySelectorAll('select').forEach(sel => {
   const b = document.createElement('button'); b.className = 'pk'; b.type = 'button';
   const upd = () => b.innerHTML = '<span>' + pickLabel(sel) + '</span>';
@@ -828,7 +924,7 @@ document.querySelectorAll('select').forEach(sel => {
     const sh = $('sheet'); sh.innerHTML = '<h4>' + (sel.closest('label').firstChild.textContent.trim()) + '</h4>';
     [...sel.options].forEach((o, i) => {
       const x = document.createElement('button'); x.type = 'button';
-      x.innerHTML = (PICK_ICONS[sel.id] ? `<img src="${ic(o.value)}">` : '') + o.textContent;
+      x.innerHTML = (PICK_ICONS[sel.id] ? pickImg(sel, o.value) : '') + o.textContent;
       if (i === sel.selectedIndex) x.className = 'on';
       x.onclick = () => { sel.selectedIndex = i; upd(); $('sheetBg').style.display = 'none'; sel.dispatchEvent(new Event('change')); };
       sh.appendChild(x);
