@@ -234,7 +234,7 @@ select{display:none!important}
 const SUPABASE_URL = 'https://mjfklzrneqtfacluuxpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_wc28anhVRQYsmRk-E_pvpg_3k7lpoaZ';
 const onlineClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-let onlineRoomCode = null, onlineColor = null, onlineChannel = null, applyingRemote = false, onlineNames = { w: '', b: '' };
+let onlineRoomCode = null, onlineColor = null, onlineChannel = null, applyingRemote = false, onlineNames = { w: '', b: '' }, onlineClasses = { w: 'brilliant', b: 'brilliant' };
 const playerId = (() => { let id = localStorage.getItem('bc_online_player'); if (!id) { id = 'p-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('bc_online_player', id); } return id; })();
 function onlineStatus(msg) { const el = document.getElementById('onlineStatus'); if (el) el.textContent = msg; }
 function cleanRoomCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
@@ -243,7 +243,7 @@ async function makeOnlineRoom() {
   if (!onlineClient) return onlineStatus('Supabase не загрузился. Обнови страницу.');
   stopOnline(); const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   const color = $('color').value === 'b' ? 'b' : 'w';
-  const nick = playerNick(); onlineNames = { w: color === 'w' ? nick : '', b: color === 'b' ? nick : '' }; const row = { code, fen: new Chess().fen(), moves: [], white_player: color === 'w' ? playerId : null, black_player: color === 'b' ? playerId : null, white_name: color === 'w' ? nick : null, black_name: color === 'b' ? nick : null, white_cls: $('wCls').value, black_cls: $('bCls').value, status: 'waiting' };
+  const nick = playerNick(); onlineNames = { w: color === 'w' ? nick : '', b: color === 'b' ? nick : '' }; onlineClasses = { w: $('wCls').value, b: $('bCls').value }; const row = { code, fen: new Chess().fen(), moves: [], white_player: color === 'w' ? playerId : null, black_player: color === 'b' ? playerId : null, white_name: color === 'w' ? nick : null, black_name: color === 'b' ? nick : null, white_cls: $('wCls').value, black_cls: $('bCls').value, status: 'waiting' };
   const { error } = await onlineClient.from('chess_rooms').insert(row);
   if (error) return onlineStatus('Ошибка создания комнаты: ' + error.message);
   onlineRoomCode = code; onlineColor = color; $('roomCodeInput').value = code; game.reset(); cls = []; flipped = color === 'b'; render(); subscribeOnline(code);
@@ -263,7 +263,7 @@ async function joinOnlineRoom() {
 function loadOnlinePosition(moves, roomData = null) { applyingRemote = true; game.reset(); cls = []; const whiteCls = roomData?.white_cls || $('wCls').value, blackCls = roomData?.black_cls || $('bCls').value; (moves || []).forEach(san => { try { const mv = game.move(san); if (!mv) throw new Error('invalid move'); cls.push(mv.color === 'w' ? whiteCls : blackCls); } catch(e) { game.reset(); cls = []; } }); applyingRemote = false; render(); }
 function subscribeOnline(code) {
   if (onlineChannel && onlineClient) onlineClient.removeChannel(onlineChannel);
-  onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new) { onlineNames = { w: payload.new.white_name || onlineNames.w || '', b: payload.new.black_name || onlineNames.b || '' }; if (!applyingRemote) loadOnlinePosition(payload.new.moves || [], payload.new); else render(); } }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
+  onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new) { onlineNames = { w: payload.new.white_name || onlineNames.w || '', b: payload.new.black_name || onlineNames.b || '' }; onlineClasses = { w: payload.new.white_cls || onlineClasses.w, b: payload.new.black_cls || onlineClasses.b }; if (!applyingRemote) loadOnlinePosition(payload.new.moves || [], payload.new); else render(); } }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
 }
 async function publishOnlineMove() { if (!onlineClient || !onlineRoomCode || applyingRemote) return; const { error } = await onlineClient.from('chess_rooms').update({ fen: game.fen(), moves: game.history(), status: game.game_over() ? 'finished' : 'playing', updated_at: new Date().toISOString() }).eq('code', onlineRoomCode); if (error) onlineStatus('Ошибка отправки хода: ' + error.message); }
 
@@ -834,7 +834,7 @@ function doMove(m) {
   else play(S.move);
   const o = opt();
   trackAcc(ply, r, fenBefore, fenAfter);
-  if (o.ev === 'fixed') { cls[ply] = r.color === 'w' ? o.w : o.b; react(cls[ply], r); }
+  if (o.ev === 'fixed') { cls[ply] = onlineClasses[r.color] || (r.color === 'w' ? o.w : o.b); react(cls[ply], r); }
   else if (o.opp === 'online') {
     cls[ply] = r.color === 'w' ? o.w : o.b;
   }
