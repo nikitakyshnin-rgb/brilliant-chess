@@ -11,7 +11,7 @@
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hero-mark{display:none}.hero{align-items:start}.shell{padding:18px 13px 40px}.board-layout{max-width:540px;margin:auto}.panel-body{padding:15px}.panel-head{padding:15px}.wide{grid-column:auto}}
 @media(max-width:420px){.row{flex-direction:column}.row .btn{width:100%}.settings{grid-template-columns:1fr 1fr}.brand h1{font-size:18px}.version{display:none}.hero h2{font-size:30px}}
 
-/* Chess.com-inspired UI refresh · v1.2.0.1 */
+/* Chess.com-inspired interface refresh · v1.2.0.2 */
 :root{color-scheme:dark;--bg:#302e2b;--panel:#262421;--panel2:#3b3935;--line:#494640;--text:#f1f0ed;--muted:#aaa69e;--green:#81b64c;--green2:#b8df8b;--red:#fa6b6b;--yellow:#f0c15a;--light:#eeeed2;--dark:#769656}
 body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
 .shell{max-width:1360px;padding-top:20px}.top{margin-bottom:20px}.logo{background:#81b64c;color:#fff;border-radius:8px;box-shadow:none}.brand h1{font-size:23px}.version{border-radius:5px}
@@ -23,17 +23,49 @@ body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
 .games-list{display:grid;gap:6px;max-height:300px;overflow:auto;margin-top:10px;padding-right:3px}.list-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#ddd}.list-heading span{color:var(--muted)}
 .game-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#211f1c;border:1px solid #45423c;border-radius:6px;padding:9px 10px;cursor:pointer;text-align:left;color:var(--text);width:100%;transition:border-color .12s,background .12s}.game-row:hover{border-color:#81b64c;background:#292d25}.game-row.selected{border-color:#81b64c;background:#303b29;box-shadow:inset 3px 0 #81b64c}.game-result{font-weight:800;font-size:12px;text-align:center;padding:6px 0;border-radius:4px;background:#3b3935}.game-result.win{color:#a7d978}.game-result.loss{color:#ff8585}.game-main{min-width:0}.game-players{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-details{font-size:10px;color:#aaa69e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-rating{text-align:right;font-size:11px;color:#d2d0c9;white-space:nowrap}.game-rating strong{display:block;color:#81b64c;font-size:13px}.list-empty{font-size:12px;color:var(--muted);padding:13px;background:#211f1c;border-radius:5px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hero{padding:18px}.hero h2{font-size:29px}}
-\n</style>
+\n
+/* Full Chess.com-style layout refresh · v1.2.0.2 */
+:root{--bg:#302e2b;--panel:#262421;--panel2:#3b3935;--line:#494640;--green:#81b64c;--green2:#b8df8b;--light:#eeeed2;--dark:#769656}
+body{background:#302e2b;color:#f1f0ed;font-family:Arial,Helvetica,sans-serif}
+.shell{max-width:1440px;padding:14px 18px 40px}
+.top{margin-bottom:14px}.logo{width:38px;height:38px;border-radius:7px;font-size:13px;letter-spacing:-.7px;font-weight:900}
+.brand h1{font-size:21px;letter-spacing:-.3px}.brand p{font-size:12px}
+.hero{background:#262421;border:1px solid #494640;border-radius:8px;padding:18px 22px;margin-bottom:14px}
+.hero h2{font-size:30px;letter-spacing:-.6px;margin:5px 0 7px}.hero p{font-size:13px}
+.eyebrow{font-size:10px;letter-spacing:1.2px;color:#81b64c}
+.grid{grid-template-columns:minmax(320px,.82fr) minmax(400px,1.18fr);gap:12px}
+.panel{background:#262421;border:1px solid #494640;border-radius:7px;box-shadow:none}
+.panel-head{background:#211f1c;padding:13px 15px}.panel-head h3{font-size:13px}
+.panel-body{padding:15px}
+.field{background:#211f1c;border:1px solid #514e47;border-radius:4px;padding:10px 11px}
+.btn{border-radius:4px;padding:10px 13px}.btn-primary{background:#81b64c;color:#fff}.btn-primary:hover{background:#91c65a}
+.btn-secondary{background:#3b3935;border-color:#514e47}.drop{background:#211f1c;border-radius:5px}
+.board-layout{grid-template-columns:24px minmax(0,1fr);gap:7px}
+.board{border:0;border-radius:2px;box-shadow:0 3px 12px #0003}
+.sq{font-size:0}.piece{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 1px 1px #0003);pointer-events:none}
+.piece.white,.piece.black{text-shadow:none;color:inherit}
+.sq.selected{box-shadow:inset 0 0 0 4px #f6f669}.sq.last{background-image:linear-gradient(#f6f66988,#f6f66988)}
+.evalbar{border-radius:2px}.icon-btn{font-size:11px;font-weight:700;padding:8px 4px;background:#3b3935;border-radius:4px}
+.moves{background:#211f1c;border-radius:4px}.move{font-size:12px}.move.active{background:#81b64c;color:#fff}
+.stat{background:#211f1c;border-radius:5px}.stat strong{font-size:22px}
+.badge{background:#34472a;color:#b8df8b;border-radius:3px}
+.finding{background:#211f1c;border-radius:5px}.finding button{border-radius:3px}
+.games-list{max-height:350px}.game-row{border-radius:4px;background:#211f1c}.game-row.selected{background:#303b29}
+.version{border-radius:4px}.footer{padding-top:8px}
+@media(min-width:1000px){.grid>.panel:nth-child(2){position:sticky;top:12px}.grid>.wide{grid-column:1/-1}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.grid>.panel:nth-child(2){position:static}.hero{padding:16px}.hero h2{font-size:27px}}
+
+</style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <div class="brand"><div class="logo">♞</div><div><h1>ChessLens</h1><p>Разбор шахматных партий</p></div></div>
-  <div class="top-actions"><span class="version">WEB · v1.2.0.1</span><a class="version" href="./">← На главную</a></div>
+  <div class="brand"><div class="logo" aria-label="ChessLens">CL</div><div><h1>ChessLens</h1><p>Разбор шахматных партий</p></div></div>
+  <div class="top-actions"><span class="version">WEB · v1.2.0.2</span><a class="version" href="./">← На главную</a></div>
 </header>
 <section class="hero">
   <div><div class="eyebrow">CHESS.COM GAME REVIEW</div><h2>Разбор твоих партий.</h2><p>Все партии в одном списке, рейтинг соперников, оценка движка и разбор ошибок в интерфейсе, вдохновлённом Chess.com.</p></div>
-  <div class="hero-mark">♜</div>
+  
 </section>
 <div class="grid">
   <section class="panel">
@@ -53,7 +85,7 @@ body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
         <div><label class="label" for="depth">Глубина анализа</label><select id="depth" class="field"><option value="8">8 · быстро</option><option value="10" selected>10 · обычно</option><option value="12">12 · точнее</option><option value="15">15 · медленно</option></select></div>
         <div><label class="label" for="side">Мои фигуры</label><select id="side" class="field"><option value="auto">Определить по нику</option><option value="white">Белые</option><option value="black">Чёрные</option></select></div>
       </div>
-      <div class="row" style="margin-top:14px"><button id="analyzeBtn" class="btn btn-primary" disabled>♟ Анализировать партию</button><button id="stopBtn" class="btn btn-secondary" disabled>Стоп</button></div>
+      <div class="row" style="margin-top:14px"><button id="analyzeBtn" class="btn btn-primary" disabled>Анализировать партию</button><button id="stopBtn" class="btn btn-secondary" disabled>Стоп</button></div>
       <div class="progress" id="progress"><div id="progressBar"></div></div>
       <div id="status" class="notice">Готов к импорту. Движок загружается только при запуске анализа.</div>
     </div>
@@ -63,7 +95,7 @@ body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
     <div class="panel-body">
       <div class="game-meta"><div class="players" id="players">Загрузи партию<small>Позиция появится здесь</small></div><div class="result" id="result">—</div></div>
       <div class="board-layout"><div class="evalbar"><div id="evalBlack" class="eval-black"></div><span class="eval-label" id="evalLabel">0.0</span></div><div><div id="board" class="board" aria-label="Шахматная доска"></div><div class="coords"><span id="leftCoords">a · b · c · d · e · f · g · h</span><span id="turnLabel">Белые ходят</span></div></div></div>
-      <div class="board-controls"><button class="icon-btn" id="firstBtn" title="В начало">|◀</button><button class="icon-btn" id="prevBtn" title="Назад">←</button><button class="icon-btn" id="nextBtn" title="Вперёд">→</button><button class="icon-btn" id="lastBtn" title="В конец">▶|</button><button class="icon-btn" id="flipBtn" title="Перевернуть доску">⟳</button></div>
+      <div class="board-controls"><button class="icon-btn" id="firstBtn" title="В начало">В начало</button><button class="icon-btn" id="prevBtn" title="Назад">Назад</button><button class="icon-btn" id="nextBtn" title="Вперёд">Вперёд</button><button class="icon-btn" id="lastBtn" title="В конец">В конец</button><button class="icon-btn" id="flipBtn" title="Перевернуть доску">Перевернуть</button></div>
       <div class="analysis-title"><h4>Ходы партии</h4><span class="badge" id="moveBadge">PGN</span></div>
       <div id="moves" class="moves"><div class="empty" style="width:100%">После импорта здесь появятся ходы.</div></div>
       <div class="analysis-title"><h4>Оценка позиции</h4><span class="badge" id="engineBadge">Stockfish не запущен</span></div>
@@ -80,12 +112,12 @@ body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
     </div>
   </section>
 </div>
-<footer class="footer">ChessLens v1.2.0.1 · Анализ выполняется через удалённый Stockfish API. Не используй движок во время рейтинговой игры.</footer>
+<footer class="footer">ChessLens v1.2.0.2 · Анализ выполняется через удалённый Stockfish API. Не используй движок во время рейтинговой игры.</footer>
 </div>
 <script type="module">
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 const $=id=>document.getElementById(id);
-const PIECES={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+const PIECES={w:{k:'wK',q:'wQ',r:'wR',b:'wB',n:'wN',p:'wP'},b:{k:'bK',q:'bQ',r:'bR',b:'bB',n:'bN',p:'bP'}};
 let chess=new Chess(), gameHeaders={}, history=[], cursor=0, flipped=false, selected=null, legal=[], analyses=[], engine=null, engineReady=false, stopRequested=false, playerNick='', sourceGames=[];
 const startFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function setStatus(msg,type=''){ $('status').textContent=msg; $('status').className='notice '+type; }
@@ -117,7 +149,7 @@ function renderBoard(){
    if(selected===sq)div.classList.add('selected');
    if(legal.includes(sq))div.classList.add('legal');
    div.setAttribute('aria-label',sq);
-   if(piece){const span=document.createElement('span');span.className='piece '+(piece.color==='w'?'white':'black');span.textContent=PIECES[piece.color][piece.type];div.appendChild(span);}
+   if(piece){const img=document.createElement('img');img.className='piece '+(piece.color==='w'?'white':'black');img.src='https://lichess1.org/assets/piece/cburnett/'+PIECES[piece.color][piece.type]+'.svg';img.alt=(piece.color==='w'?'Белая ':'Чёрная ')+({k:'король',q:'ферзь',r:'ладья',b:'слон',n:'конь',p:'пешка'}[piece.type]);img.draggable=false;div.appendChild(img);}
    div.addEventListener('click',()=>onSquare(sq));board.appendChild(div);
  }
  $('moveCounter').textContent='Ход '+cursor+' / '+history.length;
@@ -168,7 +200,7 @@ async function requestBestMove(_engine,fen,depth){
   if(!response.ok)throw new Error('Stockfish API вернул HTTP '+response.status+'. Попробуй позже.');
   const data=await response.json();
   if(!data.success)throw new Error(data.error||'Stockfish API не смог оценить позицию.');
-  const move=(data.bestmove||'').split(/\\s+/)[1]||'';
+  const move=(data.bestmove||'').trim().split(/\s+/)[1]||'';
   return {score:data.evaluation==null?(data.mate>0?20:data.mate<0?-20:0):Number(data.evaluation),best:move,mate:data.mate,continuation:data.continuation||''};
 }
 function uciToSan(fen,uci){try{if(!uci||uci==='(none)'||uci==='0000')return '—';const b=new Chess(fen);const m=b.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});return m?m.san:uci;}catch(e){return uci||'—';}}
@@ -187,7 +219,7 @@ async function analyze(){
    // UCI scores are from the side-to-move perspective; negate post-move score for the mover.
    let beforeScore=pre.score??0,afterScore=-(post.score??0);
    const bestSan=uciToSan(before.fen(),pre.best);
-   analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
+   const loss=Math.max(0,Math.round((beforeScore-afterScore)*100));\n   analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
    $('progressBar').style.width=((i+1)/history.length*100)+'%';
    if((i+1)%4===0||i===history.length-1){renderFindings();const active=analyses.find(x=>x.ply===cursor);if(active)setEval(active.score,active.bestSan,active.loss);}
   }
