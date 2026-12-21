@@ -195,6 +195,10 @@ select{display:none!important}
         </select>
       </label>
       <label class="f">Стример эдита<select id="uploadStreamer"><option value="custom">Свой / другой</option><option value="witty">Witty Alien</option><option value="levy">GothamChess</option><option value="magnus">Магнус Карлсен</option></select></label>
+      <label class="f">Добавить своего стримера
+        <input id="newStreamerName" maxlength="40" placeholder="Имя стримера" style="background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:10px">
+      </label>
+      <button type="button" id="addStreamer">＋ Добавить стримера</button>
       <div class="two">
         <label class="f">Фигурой, которой поставили мат<select id="uploadMatePiece"><option value="any">Любая</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
         <label class="f">Какая фигура в эдите<select id="uploadFeaturedPiece"><option value="any">Любая / нет конкретной</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
@@ -810,6 +814,17 @@ function mitSay(kind) {
 // ---------- Свои эдиты ----------
 const myEdits = []; // Shared cloud library: {id,name,url,hash,streamer,mate_piece,featured_piece,uploader}
 const PIECE_NAMES = {p:'Пешка',n:'Конь',b:'Слон',r:'Ладья',q:'Ферзь',k:'Король',any:'Любая'};
+const CUSTOM_STREAMERS_KEY = 'bc_custom_edit_streamers';
+function getCustomStreamers() { try { return JSON.parse(localStorage.getItem(CUSTOM_STREAMERS_KEY) || '[]').filter(x => typeof x === 'string'); } catch(e) { return []; } }
+function saveCustomStreamers(list) { try { localStorage.setItem(CUSTOM_STREAMERS_KEY, JSON.stringify([...new Set(list)])); } catch(e) {} }
+function refreshStreamerOptions() {
+  const sel = $('uploadStreamer');
+  const current = sel.value;
+  [...sel.options].filter(o => o.dataset.custom === '1').forEach(o => o.remove());
+  getCustomStreamers().forEach(name => { const o = document.createElement('option'); o.value = name; o.textContent = name; o.dataset.custom = '1'; sel.append(o); });
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+  if (sel._upd) sel._upd();
+}
 function renderMyEdits() {
   const el = $('myEdits'); el.innerHTML = '';
   const fm = $('filterMatePiece')?.value || 'all', ff = $('filterFeaturedPiece')?.value || 'all';
@@ -821,17 +836,22 @@ function renderMyEdits() {
     const meta=document.createElement('div'); meta.style.cssText='font-size:12px;color:#bababa'; meta.textContent='Добавил: '+(e.uploader||'Игрок');
     const config=document.createElement('div'); config.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
     const labelFor=(key)=> key==='streamer'?'Стример':key==='mate_piece'?'Мат фигурой':'Фигура в видео';
-    const valueFor=(key)=> key==='streamer'?(({witty:'Witty Alien',levy:'GothamChess',magnus:'Магнус Карлсен',custom:'Свой / другой'})[e[key]]||'Свой / другой'):(PIECE_NAMES[e[key]]||'Любая');
-    const choices={streamer:[['custom','Свой / другой'],['witty','Witty Alien'],['levy','GothamChess'],['magnus','Магнус Карлсен']],mate_piece:[['any','Любая фигура'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']],featured_piece:[['any','Любая фигура'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']]};
+    const streamerLabels={witty:'Witty Alien',levy:'GothamChess',magnus:'Магнус Карлсен',custom:'Свой / другой'};
+    const valueFor=(key)=> key==='streamer'?(streamerLabels[e[key]]||e[key]||'Свой / другой'):(PIECE_NAMES[e[key]]||'Любая');
+    const streamerChoices=[['custom','Свой / другой'],['witty','Witty Alien'],['levy','GothamChess'],['magnus','Магнус Карлсен'],...getCustomStreamers().map(name=>[name,name])];
+    if(e.streamer && !streamerChoices.some(x=>x[0]===e.streamer)) streamerChoices.push([e.streamer,e.streamer]);
+    const choices={streamer:streamerChoices,mate_piece:[['any','Любая фигура'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']],featured_piece:[['any','Любая фигура'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']]};
     for(const key of ['streamer','mate_piece','featured_piece']){
       const btn=document.createElement('button'); btn.type='button'; btn.style.cssText='background:#3c3a37;color:#fff;border:1px solid #5a5754;border-radius:8px;padding:8px 10px;text-align:left;font-size:12px';
       btn.textContent=labelFor(key)+': '+valueFor(key)+' ▾';
       btn.onclick=()=>openEditChoice(e,key,choices[key]); config.append(btn);
     }
-    const actions=document.createElement('div'); actions.style.cssText='display:flex;gap:6px';
+    const actions=document.createElement('div'); actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    const rename=document.createElement('button'); rename.type='button'; rename.textContent='✎ Переименовать';
+    rename.onclick=async()=>{ const next=prompt('Новое название эдита:',e.name); if(next===null)return; const name=next.trim().slice(0,120); if(!name){alert('Название не может быть пустым.');return;} if(e.cloud&&e.id){const {error}=await onlineClient.from('shared_edits').update({name}).eq('id',e.id);if(error){$('editCloudStatus').textContent='Не удалось сохранить название: '+error.message;return;}} e.name=name; renderMyEdits(); $('editCloudStatus').textContent=e.cloud?'Название сохранено для всех игроков.':'Название изменено только в этом браузере.'; };
     const preview=document.createElement('button'); preview.type='button'; preview.className='g'; preview.textContent='▶ Смотреть эдит';
     preview.onclick=()=>previewEdit(e);
-    actions.append(preview); d.append(title,meta,config,actions); el.appendChild(d);
+    actions.append(rename,preview); d.append(title,meta,config,actions); el.appendChild(d);
   });}
 function previewEdit(editItem){
   const old=$('editPreview'); if(old) old.remove();
@@ -858,9 +878,11 @@ async function openEditChoice(edit,key,options){
         b.disabled=true;
         const {error}=await onlineClient.from('shared_edits').update({[key]:value}).eq('id',edit.id);
         if(error){$('editCloudStatus').textContent='Не удалось сохранить: '+error.message;b.disabled=false;return;}
+        const {data:check,error:readError}=await onlineClient.from('shared_edits').select(key).eq('id',edit.id).single();
+        if(readError || !check || check[key]!==value){$('editCloudStatus').textContent='Изменение не подтвердилось в базе. Проверьте права UPDATE в Supabase.';b.disabled=false;return;}
       }
       edit[key]=value; bg.style.display='none'; renderMyEdits();
-      $('editCloudStatus').textContent=edit.cloud?'Настройка сохранена для всех игроков.':'Изменение только в этом браузере.';
+      $('editCloudStatus').textContent=edit.cloud?'Настройка сохранена в общей библиотеке.':'Изменение только в этом браузере.';
     }; sheet.append(b);
   });
   const close=document.createElement('button'); close.type='button'; close.textContent='Отмена'; close.onclick=()=>bg.style.display='none'; sheet.append(close); bg.style.display='flex';
@@ -870,6 +892,7 @@ async function loadSharedEdits() {
   const {data,error} = await onlineClient.from('shared_edits').select('*').order('created_at',{ascending:false}).limit(300);
   if (error) { $('editCloudStatus').textContent = 'Для общей библиотеки нужно выполнить SQL-настройку ниже.'; return; }
   data.forEach(row => { if (!myEdits.some(e => e.hash === row.file_hash)) myEdits.push({id:row.id,name:row.name,url:row.public_url,hash:row.file_hash,streamer:row.streamer,mate_piece:row.mate_piece,featured_piece:row.featured_piece,uploader:row.uploader_nick,cloud:true}); });
+  refreshStreamerOptions();
   $('editCloudStatus').textContent = 'Общая библиотека: ' + myEdits.length + ' эдитов. Повторы проверяются по SHA-256.';
   renderMyEdits();
 }
@@ -1217,20 +1240,27 @@ function endDemo() {
 }
 $('demo').onclick = runDemo;
 $('addEdit').onclick = () => $('editFile').click();
-$('editFile').onchange = e => {
-  [...e.target.files].forEach(f => {
-    const item = { name: f.name, url: URL.createObjectURL(f) }; myEdits.push(item);
-    if (window.EditStore) EditStore.add(f.name, f).then(id => { item.id = id; }).catch(() => {});
-  });
-  e.target.value = ''; renderMyEdits();
-  if (myEdits.length && $('editSrc').value === 'streamer') { $('editSrc').value = 'mine'; $('editSrc')._upd && $('editSrc')._upd(); }
+$('addStreamer').onclick = () => {
+  const input=$('newStreamerName'), name=input.value.trim().slice(0,40);
+  if(!name){$('editCloudStatus').textContent='Введи имя стримера.';return;}
+  if(['custom','witty','levy','magnus'].includes(name.toLowerCase())){$('editCloudStatus').textContent='Этот стример уже есть в списке.';return;}
+  const list=getCustomStreamers();
+  if(!list.some(x=>x.toLowerCase()===name.toLowerCase())){list.push(name);saveCustomStreamers(list);}
+  refreshStreamerOptions(); $('uploadStreamer').value=name; if($('uploadStreamer')._upd)$('uploadStreamer')._upd();
+  input.value=''; $('editCloudStatus').textContent='Стример добавлен в список на этом устройстве. Теперь можно выбрать его для эдита.';
+};
+$('editFile').onchange = async e => {
+  const chosen=[...e.target.files]; e.target.value='';
+  if(!chosen.length)return;
+  for(const f of chosen){
+    $('editCloudStatus').textContent='Загружаю '+f.name+' в общую библиотеку…';
+    try { await addSharedEdit(f); }
+    catch(err){ $('editCloudStatus').textContent='Ошибка загрузки '+f.name+': '+(err?.message||err); }
+  }
 };
 renderMyEdits();
-if (window.EditStore) EditStore.all().then(list => {
-  list.forEach(r => myEdits.push({ id: r.id, name: r.name, url: URL.createObjectURL(r.blob) }));
-  renderMyEdits();
-  if (myEdits.length && $('editSrc').value === 'streamer') { $('editSrc').value = 'mine'; $('editSrc')._upd && $('editSrc')._upd(); }
-}).catch(() => {});
+refreshStreamerOptions();
+loadSharedEdits().catch(err=>{$('editCloudStatus').textContent='Ошибка загрузки библиотеки: '+(err?.message||err);});
 
 // ---------- Свои кнопки выбора вместо выпадающих списков ----------
 const PICK_ICONS = { wCls: 1, bCls: 1, botSel: 1 };
