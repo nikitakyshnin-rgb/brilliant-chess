@@ -826,7 +826,7 @@ function doMove(m) {
   const o = opt();
   trackAcc(ply, r, fenBefore, fenAfter);
   if (o.ev === 'fixed') { cls[ply] = r.color === 'w' ? o.w : o.b; react(cls[ply], r); }
-  else {
+  else if (o.opp !== 'online') {
     cls[ply] = null;
     classifySF(ply, r, fenBefore, fenAfter, nLegal).then(c => {
       if (g !== gen || game.history().length <= ply) return;
