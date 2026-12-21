@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const BUILTIN = ['a/edit.mp4', 'a/levy_edit.mp4', 'a/magnus_edit.mp4'];
 
 // ---------- настройки ----------
-const EVS = [['brilliant', '💎 Бриллиантовый ход'], ['great_find', '❗ Отличный ход'], ['best', '✔ Лучший ход'], ['good', '👍 Хороший ход'], ['book', '📖 Теория'], ['inaccuracy', '?! Неточность'], ['mistake', '? Ошибка'], ['missed_win', 'Упущенная победа'], ['blunder', '?? Зевок'], ['check', 'Шах'], ['capture', 'Взятие'], ['castle', 'Рокировка'], ['promo', 'Превращение пешки'], ['any', 'Каждый ход']];
+const EVS = [['brilliant', '💎 Бриллиантовый ход'], ['great_find', '❗ Отличный ход'], ['tricky', '🟣 Хитрый ход'], ['best', '✔ Лучший ход'], ['good', '👍 Хороший ход'], ['book', '📖 Теория'], ['inaccuracy', '?! Неточность'], ['mistake', '? Ошибка'], ['missed_win', 'Упущенная победа'], ['blunder', '?? Зевок'], ['check', 'Шах'], ['capture', 'Взятие'], ['castle', 'Рокировка'], ['promo', 'Превращение пешки'], ['any', 'Каждый ход']];
 const CK = { excellent: 'best' };
 const DEF = { board: 'classic', piece: 'normal', fx: true, secret: 0.03, own: false, ev: {}, cz: { on: false, p: 50, scream: 50, cut: 25, cutN: 5, fx: { shake: 1, spin: 1, hue: 1, rain: 1, meme: 1 } } };
 const sv0 = LS('cfg') || {};
