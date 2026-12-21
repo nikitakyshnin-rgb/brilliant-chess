@@ -4,22 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101410">
-<title>ChessLens — анализ партий Chess.com</title>
+<title>ChessLens — Chess.com Game Review</title>
 <style>
 :root{color-scheme:dark;--bg:#101410;--panel:#191e19;--panel2:#202720;--line:#303a30;--text:#f0f3ed;--muted:#9ba79a;--green:#a3e635;--green2:#d5f99a;--red:#ff7777;--yellow:#f7cc68;--light:#e8eddf;--dark:#72915e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#2c3b25 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--green2)}.shell{max-width:1240px;margin:auto;padding:28px 22px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:var(--green);color:#182014;display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 0 32px #a3e63522}.brand h1{font-size:21px;letter-spacing:-.7px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}.version{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:0 0 24px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px}.hero h2{font-size:clamp(28px,4vw,43px);line-height:1.08;letter-spacing:-1.6px;margin:8px 0 10px;max-width:700px}.hero p{color:var(--muted);margin:0;max-width:680px}.hero-mark{font-size:74px;color:#a3e635;opacity:.8;padding:0 20px 4px}.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);gap:18px;align-items:start}.panel{background:linear-gradient(145deg,#1b211b,#171c17);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 40px #00000012}.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{margin:0;font-size:15px;letter-spacing:-.2px}.panel-head span{font-size:12px;color:var(--muted)}.panel-body{padding:20px}.label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:8px}.row{display:flex;gap:9px}.field{width:100%;min-width:0;background:#101510;border:1px solid #394338;color:var(--text);border-radius:10px;padding:12px 13px;outline:none}.field:focus{border-color:var(--green);box-shadow:0 0 0 3px #a3e63517}.btn{border:1px solid transparent;border-radius:10px;padding:11px 15px;font-weight:750;transition:.15s;white-space:nowrap}.btn-primary{background:var(--green);color:#1b2515}.btn-primary:hover{background:#baf65b;transform:translateY(-1px)}.btn-secondary{background:var(--panel2);border-color:#3a4538;color:var(--text)}.btn-secondary:hover{border-color:#65745f}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}.hint{font-size:12px;color:var(--muted);margin:9px 0 0}.divider{height:1px;background:var(--line);margin:19px 0}.drop{border:1px dashed #465440;border-radius:12px;padding:15px;text-align:center;background:#111711}.drop p{margin:0 0 10px;color:var(--muted);font-size:12px}.or{font-size:11px;color:#667163;text-align:center;margin:10px 0}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:15px}.dot{width:7px;height:7px;border-radius:50%;background:#73806e}.dot.live{background:var(--green);box-shadow:0 0 10px #a3e63566}.board-layout{display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;align-items:stretch}.evalbar{background:#e8eddf;border-radius:5px;overflow:hidden;position:relative;min-height:300px}.eval-black{position:absolute;top:0;left:0;right:0;height:50%;background:#30352f;transition:height .25s}.eval-label{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#111;writing-mode:vertical-rl;z-index:2}.board{aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border-radius:5px;overflow:hidden;border:1px solid #0006;user-select:none}.sq{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;font-size:clamp(24px,4vw,48px);line-height:1;cursor:pointer}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.selected{box-shadow:inset 0 0 0 4px #a3e635}.sq.last{background-image:linear-gradient(#c6e75b66,#c6e75b66)}.sq.legal:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#14201048}.piece{filter:drop-shadow(0 1px 1px #0004);z-index:1}.piece.white{color:#fff;text-shadow:-1px -1px 0 #343b32,1px -1px 0 #343b32,-1px 1px 0 #343b32,1px 1px 0 #343b32}.piece.black{color:#262c24;text-shadow:0 1px 1px #ffffff38}.coords{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:4px 3px 0}.board-controls{display:flex;gap:7px;margin-top:13px}.icon-btn{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px}.icon-btn:hover{border-color:var(--green)}.game-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px}.players{font-weight:750;font-size:14px}.players small{display:block;font-weight:450;color:var(--muted);font-size:11px}.result{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-weight:800;font-size:12px}.moves{display:flex;flex-wrap:wrap;gap:5px;max-height:184px;overflow:auto;padding:10px;background:#111611;border:1px solid var(--line);border-radius:10px}.move{border:0;background:transparent;color:#c5cec0;border-radius:5px;padding:3px 5px;font-size:12px}.move:hover{background:#303a2d;color:white}.move.active{background:var(--green);color:#172012;font-weight:800}.move-number{color:#687364;font-size:11px;padding:4px 0}.analysis-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px}.analysis-title h4{margin:0;font-size:13px}.badge{font-size:10px;font-weight:800;border-radius:5px;padding:4px 7px;background:#2c3628;color:var(--green2)}.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#111611;border:1px solid var(--line);padding:12px;border-radius:11px;min-width:0}.stat strong{display:block;font-size:24px;letter-spacing:-1px}.stat span{font-size:11px;color:var(--muted)}.finding-list{display:grid;gap:8px}.finding{display:grid;grid-template-columns:7px 1fr auto;gap:10px;align-items:center;padding:11px;background:#111611;border:1px solid var(--line);border-radius:10px}.finding-bar{width:5px;height:34px;border-radius:4px;background:var(--yellow)}.finding-bar.blunder{background:var(--red)}.finding-bar.good{background:var(--green)}.finding b{font-size:12px}.finding p{margin:2px 0 0;color:var(--muted);font-size:11px}.finding button{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 8px;font-size:11px}.empty{padding:20px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px}.progress{height:5px;background:#30382e;border-radius:99px;overflow:hidden;margin-top:12px;display:none}.progress>div{height:100%;width:0;background:var(--green);transition:width .15s}.notice{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}.notice.error{color:var(--red)}.notice.success{color:var(--green2)}.footer{margin-top:20px;text-align:center;color:#697466;font-size:11px}.hidden{display:none!important}.wide{grid-column:1/-1}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}td.loss{color:var(--red);font-weight:800}.top-actions{display:flex;gap:8px;align-items:center}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hero-mark{display:none}.hero{align-items:start}.shell{padding:18px 13px 40px}.board-layout{max-width:540px;margin:auto}.panel-body{padding:15px}.panel-head{padding:15px}.wide{grid-column:auto}}
 @media(max-width:420px){.row{flex-direction:column}.row .btn{width:100%}.settings{grid-template-columns:1fr 1fr}.brand h1{font-size:18px}.version{display:none}.hero h2{font-size:30px}}
-</style>
+
+/* Chess.com-inspired UI refresh · v1.2.0 */
+:root{color-scheme:dark;--bg:#302e2b;--panel:#262421;--panel2:#3b3935;--line:#494640;--text:#f1f0ed;--muted:#aaa69e;--green:#81b64c;--green2:#b8df8b;--red:#fa6b6b;--yellow:#f0c15a;--light:#eeeed2;--dark:#769656}
+body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
+.shell{max-width:1360px;padding-top:20px}.top{margin-bottom:20px}.logo{background:#81b64c;color:#fff;border-radius:8px;box-shadow:none}.brand h1{font-size:23px}.version{border-radius:5px}
+.hero{background:#262421;border:1px solid #494640;border-radius:9px;padding:22px 24px;margin-bottom:18px}.hero h2{font-size:34px;letter-spacing:-.8px}.eyebrow{color:#81b64c;letter-spacing:1.5px}
+.grid{grid-template-columns:minmax(0,1.08fr) minmax(350px,.92fr);gap:14px}.panel{border-radius:9px;background:#262421;border-color:#494640;box-shadow:0 2px 6px #0002}.panel-head{padding:14px 17px;background:#211f1c;border-bottom-color:#494640}.panel-head h3{font-size:14px}.panel-body{padding:17px}
+.field{background:#211f1c;border-color:#514e47;border-radius:5px}.btn{border-radius:5px}.btn-primary{background:#81b64c;color:#fff}.btn-primary:hover{background:#91c65a}.btn-secondary{background:#3b3935;border-color:#514e47}.drop{background:#211f1c;border-color:#5b574f;border-radius:6px}
+.sq{font-size:clamp(24px,4vw,48px)}.board{border-radius:3px}.evalbar{border-radius:3px}.icon-btn{border-radius:5px;background:#3b3935}.moves{background:#211f1c;border-radius:5px}.move.active{background:#81b64c;color:white}
+.stat{background:#211f1c;border-radius:6px}.badge{background:#34472a;color:#b8df8b;border-radius:4px}.finding{background:#211f1c;border-radius:6px}.finding button{border-radius:4px}
+.games-list{display:grid;gap:6px;max-height:300px;overflow:auto;margin-top:10px;padding-right:3px}.list-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#ddd}.list-heading span{color:var(--muted)}
+.game-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#211f1c;border:1px solid #45423c;border-radius:6px;padding:9px 10px;cursor:pointer;text-align:left;color:var(--text);width:100%;transition:border-color .12s,background .12s}.game-row:hover{border-color:#81b64c;background:#292d25}.game-row.selected{border-color:#81b64c;background:#303b29;box-shadow:inset 3px 0 #81b64c}.game-result{font-weight:800;font-size:12px;text-align:center;padding:6px 0;border-radius:4px;background:#3b3935}.game-result.win{color:#a7d978}.game-result.loss{color:#ff8585}.game-main{min-width:0}.game-players{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-details{font-size:10px;color:#aaa69e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-rating{text-align:right;font-size:11px;color:#d2d0c9;white-space:nowrap}.game-rating strong{display:block;color:#81b64c;font-size:13px}.list-empty{font-size:12px;color:var(--muted);padding:13px;background:#211f1c;border-radius:5px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.hero{padding:18px}.hero h2{font-size:29px}}
+\n</style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
   <div class="brand"><div class="logo">♞</div><div><h1>ChessLens</h1><p>Разбор шахматных партий</p></div></div>
-  <div class="top-actions"><span class="version">WEB · v1.1.0</span><a class="version" href="./">← На главную</a></div>
+  <div class="top-actions"><span class="version">WEB · v1.2.0</span><a class="version" href="./">← На главную</a></div>
 </header>
 <section class="hero">
-  <div><div class="eyebrow">YOUR GAME, UNDER THE LENS</div><h2>Пойми каждый свой ход.</h2><p>Загрузи партии с Chess.com или вставь PGN. Посмотри варианты, найди ошибки и разбери ключевые моменты — прямо в браузере.</p></div>
+  <div><div class="eyebrow">CHESS.COM GAME REVIEW</div><h2>Разбор твоих партий.</h2><p>Все партии в одном списке, рейтинг соперников, оценка движка и разбор ошибок в интерфейсе, вдохновлённом Chess.com.</p></div>
   <div class="hero-mark">♜</div>
 </section>
 <div class="grid">
@@ -29,7 +42,7 @@
       <label class="label" for="username">Ник на Chess.com</label>
       <div class="row"><input id="username" class="field" placeholder="например, hikaru" autocomplete="off"><button id="fetchBtn" class="btn btn-primary">Найти партии ↗</button></div>
       <p class="hint">Загружаются публичные партии. Пароль от аккаунта не нужен.</p>
-      <div id="gamePickerWrap" class="hidden" style="margin-top:13px"><label class="label" for="gamePicker">Последние партии</label><select id="gamePicker" class="field"></select></div>
+      <div id="gamePickerWrap" class="hidden" style="margin-top:13px"><div class="list-heading"><b>Последние партии</b><span id="gamesCount">0 партий</span></div><div id="gamesList" class="games-list"></div></div>
       <div class="divider"></div>
       <label class="label">Или импортируй PGN</label>
       <div class="drop"><p>Перетащи сюда .pgn или выбери файл на устройстве</p><input id="pgnFile" type="file" accept=".pgn,.txt" class="field" style="padding:8px"></div>
@@ -67,7 +80,7 @@
     </div>
   </section>
 </div>
-<footer class="footer">ChessLens v1.1.0 · Не используй движок во время рейтинговой игры — это может нарушать правила честной игры.</footer>
+<footer class="footer">ChessLens v1.2.0 · Анализ выполняется через удалённый Stockfish API. Не используй движок во время рейтинговой игры.</footer>
 </div>
 <script type="module">
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -145,35 +158,25 @@ function renderFindings(){
  $('findings').querySelectorAll('button[data-ply]').forEach(btn=>btn.addEventListener('click',()=>{cursor=Number(btn.dataset.ply);renderBoard();renderMoves();}));
 }
 function scoreFromUci(line){const m=line.match(/score (cp|mate) (-?\d+)/);if(!m)return null;return m[1]==='mate'?(Number(m[2])>0?20:-20):Number(m[2])/100;}
-function createEngine(){
- return new Promise((resolve,reject)=>{
-  if(engine&&engineReady){resolve(engine);return;}
-  const url='https://cdn.jsdelivr.net/npm/stockfish@10.0.2/stockfish.js';
-  try{
-   const blob=new Blob(['importScripts("'+url+'");'],{type:'text/javascript'});
-   const worker=new Worker(URL.createObjectURL(blob));
-   let initTimer=setTimeout(()=>{worker.terminate();reject(new Error('Stockfish не загрузился. Проверь подключение к интернету или попробуй другой браузер.'));},20000);
-   worker.onmessage=e=>{const line=typeof e.data==='string'?e.data:String(e.data);if(line==='uciok'){worker.postMessage('isready');}if(line==='readyok'){clearTimeout(initTimer);engine=worker;engineReady=true;resolve(worker);}};
-   worker.onerror=()=>{clearTimeout(initTimer);reject(new Error('Браузер заблокировал загрузку Stockfish.'));};
-   worker.postMessage('uci');
-  }catch(e){reject(e);}
- });
+async function createEngine(){
+  // Remote Stockfish avoids Worker/blob/CSP restrictions on GitHub Pages.
+  return {remote:true};
 }
-function requestBestMove(worker,fen,depth){
- return new Promise(resolve=>{
-  let lastScore=null,best=null,done=false;
-  const handler=e=>{const line=typeof e.data==='string'?e.data:String(e.data);if(line.startsWith('info ')&&line.includes(' score ')){const sc=scoreFromUci(line);if(sc!==null)lastScore=sc;const pv=line.match(/ pv ([a-h][1-8][a-h][1-8][qrbn]?)/);if(pv)best=pv[1];}
-   if(line.startsWith('bestmove ')){worker.removeEventListener('message',handler);if(!done){done=true;resolve({score:lastScore,best:line.split(/\s+/)[1]||best});}}
-  };
-  worker.addEventListener('message',handler);worker.postMessage('position fen '+fen);worker.postMessage('go depth '+depth);
- });
+async function requestBestMove(_engine,fen,depth){
+  const url='https://stockfish.online/api/s/v2.php?fen='+encodeURIComponent(fen)+'&depth='+Math.min(15,Math.max(1,depth));
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Stockfish API вернул HTTP '+response.status+'. Попробуй позже.');
+  const data=await response.json();
+  if(!data.success)throw new Error(data.error||'Stockfish API не смог оценить позицию.');
+  const move=(data.bestmove||'').split(/\\s+/)[1]||'';
+  return {score:data.evaluation==null?(data.mate>0?20:data.mate<0?-20:0):Number(data.evaluation),best:move,mate:data.mate,continuation:data.continuation||''};
 }
 function uciToSan(fen,uci){try{if(!uci||uci==='(none)'||uci==='0000')return '—';const b=new Chess(fen);const m=b.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});return m?m.san:uci;}catch(e){return uci||'—';}}
 async function analyze(){
  if(!history.length)return;
  stopRequested=false;$('analyzeBtn').disabled=true;$('stopBtn').disabled=false;$('progress').style.display='block';$('engineBadge').textContent='Запуск Stockfish…';
  try{
-  setStatus('Загружаю Stockfish в браузере…');const worker=await createEngine();if(stopRequested)return;
+  setStatus('Подключаюсь к Stockfish…');const worker=await createEngine();if(stopRequested)return;
   const depth=Number($('depth').value);analyses=[];$('engineBadge').textContent='Stockfish · depth '+depth;
   for(let i=0;i<history.length;i++){
    if(stopRequested)break;
@@ -182,7 +185,7 @@ async function analyze(){
    const pre=await requestBestMove(worker,before.fen(),depth);if(stopRequested)break;
    const post=await requestBestMove(worker,after.fen(),depth);if(stopRequested)break;
    // UCI scores are from the side-to-move perspective; negate post-move score for the mover.
-   let beforeScore=pre.score??0,afterScore=-(post.score??0);
+   let beforeScore=color==='w'?(pre.score??0):-(pre.score??0),afterScore=color==='w'?-(post.score??0):(post.score??0);
    const bestSan=uciToSan(before.fen(),pre.best);
    analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
    $('progressBar').style.width=((i+1)/history.length*100)+'%';
@@ -191,37 +194,55 @@ async function analyze(){
   renderFindings();$('downloadCsv').disabled=!analyses.length;$('downloadPgn').disabled=!analyses.length;
   setStatus(stopRequested?'Анализ остановлен. Можно скачать уже рассчитанные результаты.':'Анализ завершён: '+analyses.length+' позиций проверено.', 'success');
  }catch(e){setStatus(e.message||'Ошибка запуска анализа.', 'error');}
- finally{$('analyzeBtn').disabled=!history.length;$('stopBtn').disabled=true;if(engineReady)$('engineBadge').textContent='Stockfish готов';}
+ finally{$('analyzeBtn').disabled=!history.length;$('stopBtn').disabled=true;$('engineBadge').textContent='Stockfish API';}
 }
 function moveNumberAt(i){return Math.floor(i/2)+1;}
-function stopAnalysis(){stopRequested=true;if(engine){try{engine.postMessage('stop');}catch(e){}}$('stopBtn').disabled=true;setStatus('Останавливаю анализ…');}
+function stopAnalysis(){stopRequested=true;$('stopBtn').disabled=true;setStatus('Останавливаю анализ…');}
 function download(name,text,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function exportCsv(){const rows=[['Номер хода','Цвет','Ход','Лучший ход','Оценка после','Потеря (сотые пешки)','Категория'],...analyses.map(x=>[x.moveNo,x.color==='w'?'Белые':'Чёрные',x.san,x.bestSan,x.score,x.loss,x.loss>=200?'Грубая ошибка':x.loss>=100?'Ошибка':x.loss>=50?'Неточность':'Хорошо'])];download('chesslens-analysis.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');}
 function exportPgn(){let pgn=gameHeadersToPgn();const b=new Chess();for(let i=0;i<history.length;i++){const m=history[i];b.move({from:m.from,to:m.to,promotion:m.promotion});const a=analyses.find(x=>x.ply===i+1);if(a&&a.loss>=50)pgn+='';}pgn+=b.pgn();if(analyses.length){const notes=analyses.filter(x=>x.loss>=50).map(x=>x.moveNo+(x.color==='w'?'.':'...')+x.san+': '+(x.loss>=200?'грубая ошибка':x.loss>=100?'ошибка':'неточность')+', лучше '+x.bestSan+', потеря '+(x.loss/100).toFixed(2)).join('\n');pgn+='\n\n{ ChessLens analysis summary }\n{ '+notes.replace(/[{}]/g,'')+' }';}download('chesslens-annotated.pgn',pgn,'application/x-chess-pgn;charset=utf-8');}
 async function fetchChessCom(){
  const username=$('username').value.trim().toLowerCase();if(!username){setStatus('Введи ник Chess.com.','error');return;}
- playerNick=username;$('fetchBtn').disabled=true;setStatus('Ищу профиль '+username+'…');
+ playerNick=username;$('fetchBtn').disabled=true;setStatus('Загружаю список партий '+username+'…');
  try{
   const headers={'Accept':'application/json'};
-  const profile=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(username),{headers});if(!profile.ok)throw new Error(profile.status===404?'Профиль не найден. Проверь ник.':'Chess.com вернул ошибку '+profile.status);
+  const profile=await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(username),{headers});
+  if(!profile.ok)throw new Error(profile.status===404?'Профиль не найден. Проверь ник.':'Chess.com вернул ошибку '+profile.status);
   const archives=(await (await fetch('https://api.chess.com/pub/player/'+encodeURIComponent(username)+'/games/archives',{headers})).json()).archives||[];
   if(!archives.length)throw new Error('У профиля нет доступных архивов партий.');
   const games=[];
-  for(const url of archives.slice(-4).reverse()){
+  for(const url of archives.slice().reverse()){
    const r=await fetch(url,{headers});if(!r.ok)continue;const data=await r.json();
-   for(const g of (data.games||[]).reverse())if(g.pgn&&g.rules==='chess')games.push(g);
-   if(games.length>=25)break;
+   for(const g of (data.games||[]).slice().reverse())if(g.pgn&&g.rules==='chess')games.push(g);
+   if(games.length>=100)break;
   }
-  if(!games.length)throw new Error('Публичные партии не найдены. Попробуй импортировать PGN вручную.');
-  sourceGames=games.slice(0,25);const picker=$('gamePicker');picker.innerHTML='';
-  sourceGames.forEach((g,i)=>{const opt=document.createElement('option');const date=g.end_time?new Date(g.end_time*1000).toLocaleDateString('ru-RU'):'Дата неизвестна';opt.value=i;opt.textContent=date+' · '+(g.white?.username||'?')+' — '+(g.black?.username||'?')+' · '+(g.white?.result||g.black?.result||'');picker.appendChild(opt);});
-  $('gamePickerWrap').classList.remove('hidden');loadSelectedGame();setStatus('Найдено партий: '+sourceGames.length+'. Выбери партию из списка.','success');
- }catch(e){setStatus((e.message||'Не удалось получить партии.')+' Если браузер блокирует запросы Chess.com, импортируй PGN файлом.','error');}
+  if(!games.length)throw new Error('Публичные партии не найдены. Импортируй PGN вручную.');
+  sourceGames=games.slice(0,100);renderGameList();$('gamePickerWrap').classList.remove('hidden');loadGameAt(0);
+  setStatus('Загружено партий: '+sourceGames.length+'. Все партии показаны списком ниже.','success');
+ }catch(e){setStatus((e.message||'Не удалось получить партии.')+' Если Chess.com блокирует запросы, импортируй PGN вручную.','error');}
  finally{$('fetchBtn').disabled=false;}
 }
-function loadSelectedGame(){const g=sourceGames[Number($('gamePicker').value)];if(!g)return;const ok=importPgn(g.pgn);if(ok){gameHeaders.Link=g.url||'';gameHeaders.White=gameHeaders.White||g.white?.username||'?';gameHeaders.Black=gameHeaders.Black||g.black?.username||'?';updateGameMeta();}}
+function renderGameList(){
+ const wrap=$('gamesList');wrap.innerHTML='';$('gamesCount').textContent=sourceGames.length+' партий';
+ sourceGames.forEach((g,i)=>{
+  const w=g.white||{},b=g.black||{},own=(w.username||'').toLowerCase()===playerNick;
+  const ownResult=own?w.result:b.result;
+  const resultText=ownResult==='win'?'Победа':(['checkmated','resigned','timeout','lose'].includes(ownResult)?'Поражение':(['agreed','repetition','stalemate','insufficient'].includes(ownResult)?'Ничья':'Партия'));
+  const resClass=ownResult==='win'?'win':(['checkmated','resigned','timeout','lose'].includes(ownResult)?'loss':'');
+  const date=g.end_time?new Date(g.end_time*1000).toLocaleDateString('ru-RU'):'Дата неизвестна';
+  const timeControl=g.time_class||g.time_control||'Шахматы';const rating=own?(w.rating||'—'):(b.rating||'—');
+  const score=w.result==='win'?'1–0':b.result==='win'?'0–1':'½–½';
+  const headers=parseHeaders(g.pgn||'');const opening=[headers.ECO,headers.Opening].filter(Boolean).join(' · ');
+  const btn=document.createElement('button');btn.className='game-row'+(i===0?' selected':'');btn.dataset.index=i;
+  btn.innerHTML='<span class="game-result '+resClass+'">'+score+'</span><span class="game-main"><span class="game-players">'+escapeHtml(w.username||'Белые')+' <span style="color:#858178">vs</span> '+escapeHtml(b.username||'Чёрные')+'</span><span class="game-details">'+date+' · '+escapeHtml(timeControl)+(opening?' · '+escapeHtml(opening):'')+'</span></span><span class="game-rating"><strong>'+escapeHtml(rating)+'</strong>рейтинг</span>';
+  btn.title=resultText+' · рейтинг игрока: '+rating;
+  btn.addEventListener('click',()=>{wrap.querySelectorAll('.game-row').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');loadGameAt(i);});
+  wrap.appendChild(btn);
+ });
+}
+function loadGameAt(i){const g=sourceGames[i];if(!g)return;const ok=importPgn(g.pgn);if(ok){gameHeaders.Link=g.url||'';gameHeaders.WhiteElo=String(g.white?.rating||'');gameHeaders.BlackElo=String(g.black?.rating||'');gameHeaders.White=gameHeaders.White||g.white?.username||'?';gameHeaders.Black=gameHeaders.Black||g.black?.username||'?';updateGameMeta();$('players').innerHTML=escapeHtml(gameHeaders.White)+' <span style="color:#81b64c">'+escapeHtml(gameHeaders.WhiteElo||'—')+'</span><small>против</small>'+escapeHtml(gameHeaders.Black)+' <span style="color:#81b64c">'+escapeHtml(gameHeaders.BlackElo||'—')+'</span>';$('result').textContent=gameHeaders.Result||'*';}}
 $('fetchBtn').addEventListener('click',fetchChessCom);
-$('gamePicker').addEventListener('change',loadSelectedGame);
+
 $('loadPgnBtn').addEventListener('click',()=>importPgn($('pgnText').value.trim()));
 $('pgnFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(f){const txt=await f.text();$('pgnText').value=txt;importPgn(txt);}});
 $('sampleBtn').addEventListener('click',()=>{$('pgnText').value='[Event "Italian Game"]\n[Site "ChessLens"]\n[Date "2026.01.01"]\n[White "White"]\n[Black "Black"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. d5 Bf6 10. Re1 Ne7 *';importPgn($('pgnText').value);});
