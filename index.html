@@ -1100,7 +1100,7 @@ function showMate() {
   void mate.offsetWidth;
   mate.classList.add('mate-cinematic');
   v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
-  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); startBeatSync(v, mate); }).catch(() => {});
+  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); }).catch(() => {});
 }
 function hideMate() { stopBeatSync(); clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
