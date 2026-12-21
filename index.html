@@ -60,12 +60,12 @@ select{background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:9px;font
 #stats img{width:18px}
 #promo{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none;align-items:center;justify-content:center;gap:6px}
 #promo img{width:20%;background:#fff;border-radius:8px;cursor:pointer}
-#mate{position:fixed;inset:0;background:#000;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:hidden;isolation:isolate}
+#mate{position:fixed;inset:0;background:rgba(5,7,12,.66);backdrop-filter:blur(3px) saturate(.75);-webkit-backdrop-filter:blur(3px) saturate(.75);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:hidden;isolation:isolate;transition:background .25s ease}
 #mate:before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(38,194,163,.38) 0%,rgba(38,194,163,.12) 32%,transparent 68%);transform:scale(.82)}
 #mate.mate-cinematic:before{animation:mateGlow 1.65s ease-out both}
 #mate:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#fff;opacity:0}
 #mate.mate-cinematic:after{animation:mateFlash .38s ease-out .05s both}
-#mate video{max-width:100%;max-height:78vh;border-radius:8px;box-shadow:0 0 40px #26c2a3;opacity:0;transform:scale(.94);transition:opacity .28s ease,transform .5s cubic-bezier(.16,1,.3,1);filter:none}
+#mate video{max-width:100%;max-height:78vh;border:1px solid rgba(255,255,255,.28);border-radius:8px;box-shadow:0 0 40px #26c2a3,0 16px 70px rgba(0,0,0,.7);opacity:0;transform:scale(.94);transition:opacity .28s ease,transform .5s cubic-bezier(.16,1,.3,1);filter:none;will-change:transform,filter}#mate.mate-beat video{transform:scale(1.025);filter:brightness(1.12)}#mate.mate-beat{background:rgba(5,7,12,.76)}#mate .t{position:relative;z-index:4;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.36);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #mate video.mate-ready{opacity:1;transform:scale(1)}
 #mate.mate-cinematic video.mate-ready{animation:mateVideoImpact .62s cubic-bezier(.16,1,.3,1) both}
 .sq.mate-last{z-index:4!important;outline:3px solid rgba(255,255,255,.95);outline-offset:-4px;box-shadow:inset 0 0 22px rgba(38,194,163,.95),0 0 20px rgba(38,194,163,.85);animation:mateSquarePulse .24s ease-in-out 3 alternate}
@@ -116,7 +116,7 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.5</span></h1>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.6</span></h1>
 <div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.5</strong></div>
 <div class="wrap">
   <div class="boardbox">
@@ -1030,6 +1030,57 @@ function playMateFlight(finalMove) {
     showMate();
   }, 3160);
 }
+let beatCtx = null, beatSource = null, beatAnalyser = null, beatFrame = 0, beatLast = 0, beatFloor = 0;
+function stopBeatSync() {
+  if (beatFrame) cancelAnimationFrame(beatFrame);
+  beatFrame = 0; beatLast = 0; beatFloor = 0;
+  const mate = document.getElementById('mate');
+  if (mate) mate.classList.remove('mate-beat');
+}
+function startBeatSync(video, mate) {
+  stopBeatSync();
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!beatCtx) {
+      beatCtx = new AC();
+      beatAnalyser = beatCtx.createAnalyser();
+      beatAnalyser.fftSize = 1024;
+      beatAnalyser.smoothingTimeConstant = 0.55;
+    }
+    // A media element can only be connected once; reuse its source on later mates.
+    if (!video._beatSource) {
+      video._beatSource = beatCtx.createMediaElementSource(video);
+      video._beatSource.connect(beatAnalyser);
+      beatAnalyser.connect(beatCtx.destination);
+    }
+    beatSource = video._beatSource;
+    if (beatCtx.state === 'suspended') beatCtx.resume().catch(() => {});
+    const data = new Uint8Array(beatAnalyser.frequencyBinCount);
+    const tick = now => {
+      if (mate.style.display === 'none' || video.paused || video.ended) {
+        mate.classList.remove('mate-beat'); beatFrame = 0; return;
+      }
+      beatAnalyser.getByteFrequencyData(data);
+      // Bass-heavy energy plus a rolling average approximates beat transients.
+      let bass = 0, total = 0;
+      for (let i = 1; i < 12; i++) bass += data[i];
+      for (let i = 1; i < 42; i++) total += data[i];
+      bass /= 11; total /= 41;
+      beatFloor = beatFloor ? beatFloor * 0.92 + bass * 0.08 : bass;
+      if (now - beatLast > 230 && bass > Math.max(34, beatFloor * 1.32) && total > 12) {
+        beatLast = now;
+        mate.classList.remove('mate-beat'); void mate.offsetWidth; mate.classList.add('mate-beat');
+        setTimeout(() => { if (mate.style.display !== 'none') mate.classList.remove('mate-beat'); }, 115);
+      }
+      beatFrame = requestAnimationFrame(tick);
+    };
+    beatFrame = requestAnimationFrame(tick);
+  } catch (e) {
+    // If Web Audio is unavailable, the edit still plays normally without beat sync.
+    stopBeatSync();
+  }
+}
 function showMate() {
   const winner = game.turn() === 'w' ? 'Чёрные' : 'Белые';
   const finalMove = game.history({ verbose: true }).slice(-1)[0];
@@ -1049,9 +1100,9 @@ function showMate() {
   void mate.offsetWidth;
   mate.classList.add('mate-cinematic');
   v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
-  v.currentTime = 0; v.muted = muted; v.play().then(() => requestAnimationFrame(() => v.classList.add('mate-ready'))).catch(() => {});
+  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); startBeatSync(v, mate); }).catch(() => {});
 }
-function hideMate() { clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
+function hideMate() { stopBeatSync(); clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
 // ---------- Управление ----------
 function askPromo(from, to) {
