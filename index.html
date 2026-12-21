@@ -655,7 +655,7 @@ async function classifySF(ply, mv, fenBefore, fenAfter, nLegal) {
   const prev = cls[ply - 1];
   if (loss >= 8 && (prev === 'mistake' || prev === 'blunder' || prev === 'missed_win') && wb > 60) return 'missed_win';
   if (isBest) return 'best';
-  if (loss < 10 && isTrickyThreat(fenAfter, mv)) return 'tricky';
+  if (loss >= 2 && loss < 10 && isTrickyThreat(fenAfter, mv)) return 'tricky';
   if (loss < 2) return 'excellent';
   if (loss < 5) return 'good';
   if (loss < 10) return 'inaccuracy';
