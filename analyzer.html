@@ -219,7 +219,8 @@ async function analyze(){
    // UCI scores are from the side-to-move perspective; negate post-move score for the mover.
    let beforeScore=pre.score??0,afterScore=-(post.score??0);
    const bestSan=uciToSan(before.fen(),pre.best);
-   const loss=Math.max(0,Math.round((beforeScore-afterScore)*100));\n   analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
+   const loss=Math.max(0,Math.round((beforeScore-afterScore)*100));
+   analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
    $('progressBar').style.width=((i+1)/history.length*100)+'%';
    if((i+1)%4===0||i===history.length-1){renderFindings();const active=analyses.find(x=>x.ply===cursor);if(active)setEval(active.score,active.bestSan,active.loss);}
   }
