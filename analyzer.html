@@ -220,11 +220,11 @@ async function createEngine(){
         if(line==='uciok')worker.postMessage('isready');
         if(line==='readyok'&&!settled){settled=true;clearTimeout(timeout);engineReady=true;resolve(worker);}
         if(engineRequest){
-          const scoreMatch=line.match(/\\bscore (cp|mate) (-?\\d+)/);
+          const scoreMatch=line.match(/\bscore (cp|mate) (-?\\d+)/);
           if(scoreMatch)engineRequest.score=scoreMatch[1]==='mate'?(Number(scoreMatch[2])>0?20:-20):Number(scoreMatch[2])/100;
           if(line.startsWith('bestmove ')){
             const pending=engineRequest;engineRequest=null;
-            pending.resolve({score:pending.score??0,best:line.split(/\\s+/)[1]||''});
+            pending.resolve({score:pending.score??0,best:line.split(/\s+/)[1]||''});
           }
         }
       };
