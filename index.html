@@ -116,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.7</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.7</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.0</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.0</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -194,9 +194,19 @@ select{display:none!important}
           <option value="any">Случайный из всех</option>
         </select>
       </label>
+      <label class="f">Стример эдита<select id="uploadStreamer"><option value="custom">Свой / другой</option><option value="witty">Witty Alien</option><option value="levy">GothamChess</option><option value="magnus">Магнус Карлсен</option></select></label>
+      <div class="two">
+        <label class="f">Фигурой, которой поставили мат<select id="uploadMatePiece"><option value="any">Любая</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
+        <label class="f">Какая фигура в эдите<select id="uploadFeaturedPiece"><option value="any">Любая / нет конкретной</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
+      </div>
+      <div class="two">
+        <label class="f">Фильтр: мат фигурой<select id="filterMatePiece"><option value="all">Любая</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
+        <label class="f">Фильтр: фигура в эдите<select id="filterFeaturedPiece"><option value="all">Любая</option><option value="p">Пешка</option><option value="n">Конь</option><option value="b">Слон</option><option value="r">Ладья</option><option value="q">Ферзь</option><option value="k">Король</option></select></label>
+      </div>
+      <div id="editCloudStatus" style="font-size:12px;color:#bababa;margin:5px 0">Общая библиотека эдитов загружается…</div>
       <div id="myEdits"></div>
-      <button type="button" id="addEdit">Добавить свой эдит (видео)</button>
-      <input type="file" id="editFile" accept="video/*" multiple style="display:none">
+      <button type="button" id="addEdit">Добавить эдит в общую библиотеку</button>
+      <input type="file" id="editFile" accept="video/mp4,video/webm,video/quicktime,video/*" multiple style="display:none">
     </div>
     <div class="panel"><h3>Итоги</h3><div id="engMsg"></div><div id="stats"></div></div>
     <div class="panel"><h3>Ходы</h3><div id="moves"></div></div>
@@ -798,22 +808,59 @@ function mitSay(kind) {
 }
 
 // ---------- Свои эдиты ----------
-const myEdits = []; // {name, url}
+const myEdits = []; // Shared cloud library: {id,name,url,hash,streamer,mate_piece,featured_piece,uploader}
+const PIECE_NAMES = {p:'Пешка',n:'Конь',b:'Слон',r:'Ладья',q:'Ферзь',k:'Король',any:'Любая'};
 function renderMyEdits() {
   const el = $('myEdits'); el.innerHTML = '';
-  if (!myEdits.length) { el.textContent = T(window.EditStore ? 'Своих эдитов пока нет. Добавленные сохранятся в этом браузере.' : 'Своих эдитов пока нет. Они живут до перезагрузки страницы.'); return; }
-  myEdits.forEach((e, i) => {
-    const d = document.createElement('div'); const n = document.createElement('span'); n.textContent = e.name;
-    const x = document.createElement('button'); x.type = 'button'; x.textContent = T('Удалить');
-    x.onclick = () => { URL.revokeObjectURL(e.url); myEdits.splice(i, 1); if (window.EditStore && e.id !== undefined) EditStore.remove(e.id).catch(() => {}); renderMyEdits(); };
+  const fm = $('filterMatePiece')?.value || 'all', ff = $('filterFeaturedPiece')?.value || 'all';
+  const visible = myEdits.filter(e => (fm === 'all' || e.mate_piece === fm || e.mate_piece === 'any') && (ff === 'all' || e.featured_piece === ff || e.featured_piece === 'any'));
+  if (!visible.length) { el.textContent = 'Пока нет эдитов по выбранным фильтрам.'; return; }
+  visible.forEach(e => {
+    const d = document.createElement('div'); const n = document.createElement('span');
+    const streamerName = ({witty:'Witty Alien',levy:'GothamChess',magnus:'Магнус Карлсен',custom:'Свой / другой'})[e.streamer] || 'Свой';
+    n.textContent = e.name + ' · ' + streamerName + ' · мат: ' + (PIECE_NAMES[e.mate_piece] || 'Любая') + ' · в эдите: ' + (PIECE_NAMES[e.featured_piece] || 'Любая') + (e.uploader ? ' · ' + e.uploader : '');
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '▶'; x.title = 'Предпросмотр эдита';
+    x.onclick = () => { const v=$('edit'); v.src=e.url; v.currentTime=0; v.play().catch(()=>{}); };
     d.append(n, x); el.appendChild(d);
   });
 }
-function pickEdit(st) {
+async function loadSharedEdits() {
+  if (!onlineClient) { $('editCloudStatus').textContent = 'Облачная библиотека недоступна.'; return; }
+  const {data,error} = await onlineClient.from('shared_edits').select('*').order('created_at',{ascending:false}).limit(300);
+  if (error) { $('editCloudStatus').textContent = 'Для общей библиотеки нужно выполнить SQL-настройку ниже.'; return; }
+  data.forEach(row => { if (!myEdits.some(e => e.hash === row.file_hash)) myEdits.push({id:row.id,name:row.name,url:row.public_url,hash:row.file_hash,streamer:row.streamer,mate_piece:row.mate_piece,featured_piece:row.featured_piece,uploader:row.uploader_nick,cloud:true}); });
+  $('editCloudStatus').textContent = 'Общая библиотека: ' + myEdits.length + ' эдитов. Повторы проверяются по SHA-256.';
+  renderMyEdits();
+}
+async function addSharedEdit(file) {
+  if (!onlineClient) throw new Error('Supabase не загрузился');
+  if (file.size > 80 * 1024 * 1024) throw new Error('Максимальный размер видео — 80 МБ');
+  const bytes = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hash = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const {data:duplicate,error:checkError} = await onlineClient.from('shared_edits').select('id,name').eq('file_hash',hash).maybeSingle();
+  if (checkError) throw new Error('Ошибка проверки повторов: ' + checkError.message);
+  if (duplicate) { $('editCloudStatus').textContent = 'Такой эдит уже добавлен: ' + duplicate.name; return; }
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8) || 'mp4';
+  const path = hash + '.' + ext;
+  const {error:uploadError} = await onlineClient.storage.from('chess-edits').upload(path,file,{contentType:file.type || 'video/mp4',upsert:false});
+  if (uploadError) throw new Error('Не удалось загрузить видео: ' + uploadError.message);
+  const {data:pub} = onlineClient.storage.from('chess-edits').getPublicUrl(path);
+  const row = {name:file.name, file_hash:hash, storage_path:path, public_url:pub.publicUrl, streamer:$('uploadStreamer').value, mate_piece:$('uploadMatePiece').value, featured_piece:$('uploadFeaturedPiece').value, uploader_nick:playerNick()};
+  const {data,error} = await onlineClient.from('shared_edits').insert(row).select('*').single();
+  if (error) throw new Error('Видео загружено, но не удалось сохранить карточку: ' + error.message);
+  if (!myEdits.some(e=>e.hash===hash)) myEdits.unshift({id:data.id,name:data.name,url:data.public_url,hash,streamer:data.streamer,mate_piece:data.mate_piece,featured_piece:data.featured_piece,uploader:data.uploader_nick,cloud:true});
+  $('editCloudStatus').textContent = 'Эдит добавлен в общую библиотеку!';
+  renderMyEdits();
+}
+function pickEdit(st, finalMove) {
   const mode = opt().editSrc;
-  const all = [...['witty', 'levy', 'magnus'].map(k => ({ url: STREAMERS[k].edit, col: STREAMERS[k].col })), ...myEdits.map(e => ({ url: e.url, col: '#81b64c' }))];
-  if (mode === 'mine' && myEdits.length) { const e = myEdits[Math.floor(Math.random() * myEdits.length)]; return { url: e.url, col: '#81b64c' }; }
-  if (mode === 'any') return all[Math.floor(Math.random() * all.length)];
+  const matePiece = finalMove?.piece || 'any';
+  const fm = $('filterMatePiece')?.value || 'all', ff = $('filterFeaturedPiece')?.value || 'all';
+  let cloud = myEdits.filter(e => (e.mate_piece === matePiece || e.mate_piece === 'any') && (fm === 'all' || e.mate_piece === fm || e.mate_piece === 'any') && (ff === 'all' || e.featured_piece === ff || e.featured_piece === 'any') && (e.streamer === 'custom' || e.streamer === opt().st || opt().st === 'all'));
+  const all = [...['witty', 'levy', 'magnus'].map(k => ({ url: STREAMERS[k].edit, col: STREAMERS[k].col })), ...cloud.map(e => ({url:e.url,col:'#81b64c',mate_piece:e.mate_piece,featured_piece:e.featured_piece,streamer:e.streamer}))];
+  if (mode === 'mine' && cloud.length) { const e = cloud[Math.floor(Math.random() * cloud.length)]; return { url:e.url,col:'#81b64c' }; }
+  if (mode === 'any' && all.length) return all[Math.floor(Math.random() * all.length)];
   return { url: st.edit, col: st.col };
 }
 
@@ -908,7 +955,7 @@ function showMate() {
   $('mateTxt').textContent = (lang === 'en' ? 'CHECKMATE!! ' + T(winner) + ' wins' : 'МАТ!! ' + winner + ' победили') + moveTag;
   stopScreams();
   const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
-  const ed = pickEdit(st);
+  const ed = pickEdit(st, finalMove);
   const mate = $('mate'), v = $('edit');
   mate.classList.remove('mate-cinematic'); v.classList.remove('mate-ready');
   $('mateTxt').parentNode.style.color = ed.col;
