@@ -1034,6 +1034,7 @@ let beatCtx = null, beatSource = null, beatAnalyser = null, beatFrame = 0, beatL
 function stopBeatSync() {
   if (beatFrame) cancelAnimationFrame(beatFrame);
   beatFrame = 0; beatLast = 0; beatFloor = 0;
+  if (beatSource) { try { beatSource.disconnect(); } catch (e) {} beatSource = null; }
   const mate = document.getElementById('mate');
   if (mate) mate.classList.remove('mate-beat');
 }
@@ -1041,20 +1042,19 @@ function startBeatSync(video, mate) {
   stopBeatSync();
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    const capture = video.captureStream || video.mozCaptureStream;
+    if (!AC || !capture) return;
     if (!beatCtx) {
       beatCtx = new AC();
       beatAnalyser = beatCtx.createAnalyser();
       beatAnalyser.fftSize = 1024;
-      beatAnalyser.smoothingTimeConstant = 0.55;
+      beatAnalyser.smoothingTimeConstant = 0.35;
     }
-    // A media element can only be connected once; reuse its source on later mates.
-    if (!video._beatSource) {
-      video._beatSource = beatCtx.createMediaElementSource(video);
-      video._beatSource.connect(beatAnalyser);
-      beatAnalyser.connect(beatCtx.destination);
-    }
-    beatSource = video._beatSource;
+    // Analyse a captured copy of the playing audio; don't route the video's own sound through Web Audio.
+    const stream = capture.call(video);
+    if (!stream || !stream.getAudioTracks().length) return;
+    beatSource = beatCtx.createMediaStreamSource(stream);
+    beatSource.connect(beatAnalyser);
     if (beatCtx.state === 'suspended') beatCtx.resume().catch(() => {});
     const data = new Uint8Array(beatAnalyser.frequencyBinCount);
     const tick = now => {
@@ -1062,22 +1062,21 @@ function startBeatSync(video, mate) {
         mate.classList.remove('mate-beat'); beatFrame = 0; return;
       }
       beatAnalyser.getByteFrequencyData(data);
-      // Bass-heavy energy plus a rolling average approximates beat transients.
       let bass = 0, total = 0;
       for (let i = 1; i < 12; i++) bass += data[i];
       for (let i = 1; i < 42; i++) total += data[i];
       bass /= 11; total /= 41;
       beatFloor = beatFloor ? beatFloor * 0.92 + bass * 0.08 : bass;
-      if (now - beatLast > 230 && bass > Math.max(34, beatFloor * 1.32) && total > 12) {
+      if (now - beatLast > 230 && bass > Math.max(24, beatFloor * 1.22) && total > 9) {
         beatLast = now;
         mate.classList.remove('mate-beat'); void mate.offsetWidth; mate.classList.add('mate-beat');
-        setTimeout(() => { if (mate.style.display !== 'none') mate.classList.remove('mate-beat'); }, 115);
+        setTimeout(() => { if (mate.style.display !== 'none') mate.classList.remove('mate-beat'); }, 150);
       }
       beatFrame = requestAnimationFrame(tick);
     };
     beatFrame = requestAnimationFrame(tick);
   } catch (e) {
-    // If Web Audio is unavailable, the edit still plays normally without beat sync.
+    // If audio capture isn't supported, video playback remains untouched.
     stopBeatSync();
   }
 }
@@ -1100,7 +1099,7 @@ function showMate() {
   void mate.offsetWidth;
   mate.classList.add('mate-cinematic');
   v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
-  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); }).catch(() => {});
+  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); startBeatSync(v, mate); }).catch(() => {});
 }
 function hideMate() { stopBeatSync(); clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
