@@ -63,6 +63,14 @@ select{background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:9px;font
 #mate{position:fixed;inset:0;background:rgba(5,7,12,.66);backdrop-filter:blur(3px) saturate(.75);-webkit-backdrop-filter:blur(3px) saturate(.75);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:hidden;isolation:isolate;transition:background .25s ease}
 #mate:before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(38,194,163,.38) 0%,rgba(38,194,163,.12) 32%,transparent 68%);transform:scale(.82)}
 #mate.mate-cinematic:before{animation:mateGlow 2.2s ease-out both}
+#mate.mode-casino:before{background:radial-gradient(ellipse at center,rgba(255,199,0,.62),rgba(255,150,0,.16) 38%,transparent 70%)}
+#mate.mode-boss:before{background:radial-gradient(ellipse at center,rgba(255,30,30,.62),rgba(120,0,0,.24) 42%,transparent 72%)}
+#mate.mode-aura:before{background:radial-gradient(ellipse at center,rgba(100,80,255,.62),rgba(38,194,163,.22) 42%,transparent 72%)}
+#mate.mode-chaos:before{background:radial-gradient(ellipse at center,rgba(255,0,180,.55),rgba(0,200,255,.2) 42%,transparent 72%)}
+#mate.mode-secret .t{color:#e5ccff!important;text-shadow:0 0 26px #a855f7,0 0 50px #7c3aed}
+#mate.mode-queen video{box-shadow:0 0 55px #d9b500,0 0 100px rgba(255,210,0,.55),0 16px 70px rgba(0,0,0,.7)!important}
+#mate.mode-revenge:after{background:#ff1b1b}
+#mate.mode-screamer video{filter:contrast(1.25) saturate(1.4)}
 #mate:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#fff;opacity:0}
 #mate.mate-cinematic:after{animation:mateFlash .62s ease-out .02s both}
 #mate video{max-width:100%;max-height:78vh;border:2px solid rgba(255,255,255,.5);border-radius:8px;box-shadow:0 0 55px #26c2a3,0 0 100px rgba(38,194,163,.38),0 16px 70px rgba(0,0,0,.7);opacity:0;transform:scale(.94);transition:opacity .28s ease,transform .5s cubic-bezier(.16,1,.3,1);filter:none;will-change:transform,filter}#mate.mate-beat video{transform:scale(1.065);filter:brightness(1.38) contrast(1.12);animation:mateBeatHit .18s ease-out}#mate.mate-beat{background:rgba(2,3,8,.88)}#mate .t{position:relative;z-index:4;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.36);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -116,8 +124,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.7</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.7</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.8</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.8</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -171,12 +179,12 @@ select{display:none!important}
       </div>
       <label class="f">Стример
         <select id="streamer">
-          <option value="witty">Witty Alien — крики и эдит</option>
-          <option value="levy">GothamChess (Леви Розман) — крики и эдит</option>
-          <option value="magnus">Магнус Карлсен — только эдит в конце</option>
-          <option value="all">Все стримеры — крики и эдит случайно</option>
+          <option value="witty">Witty Alien — крики и эдит</option><option value="levy">GothamChess (Леви Розман) — крики и эдит</option><option value="magnus">Магнус Карлсен — только эдит в конце</option><option value="all">Все стримеры — крики и эдит случайно</option>
         </select>
       </label>
+      <label class="f">Режим мата<select id="mateMode">
+        <option value="cinematic">🎬 Кино — мощное появление</option><option value="casino">🎰 Казино</option><option value="boss">👹 Финальный босс</option><option value="blunder">💀 Смертельная ошибка</option><option value="aura">✨ Режим ауры</option><option value="screamer">😱 Случайный скример</option><option value="vote">🗳️ Голосование за эдит</option><option value="nomusic">🔇 Режим без музыки</option><option value="combo">🔥 Комбо ходов</option><option value="revenge">😈 Режим мести</option><option value="secret">🕵️ Секретные персонажи</option><option value="blind">🙈 Слепые шахматы</option><option value="queen">👑 Убийца ферзя</option><option value="replay">🎞️ Режим кино — повтор партии</option><option value="chaos">🌀 Случайный хаос</option><option value="mixed">🎲 Смешанный — все режимы</option>
+      </select></label><div id="mateModeInfo" style="font-size:12px;color:#c8c6c2;margin:-3px 0 8px">Кино: сильная вспышка, приближение и реакция на бас.</div>
       <label class="f" id="scrBox">Крики стримера
         <select id="scrMode">
           <option value="all">На каждый ход</option>
@@ -361,7 +369,7 @@ let cls = [];          // классификация каждого полухо
 let gen = 0;           // номер партии, чтобы игнорировать старые ответы движка
 const $ = id => document.getElementById(id);
 $('createRoom').addEventListener('click', makeOnlineRoom); $('joinRoom').addEventListener('click', joinOnlineRoom);
-const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value });
+const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value, mateMode: $('mateMode')?.value || 'cinematic' });
 function playerNick() { return (localStorage.getItem('bc_player_nick') || '').trim() || 'Вы'; }
 const nickInput = $('playerNick');
 nickInput.value = localStorage.getItem('bc_player_nick') || '';
@@ -1052,7 +1060,10 @@ function startBeatSync(video, mate) {
     }
     // Analyse a captured copy of the playing audio; don't route the video's own sound through Web Audio.
     const stream = capture.call(video);
-    if (!stream || !stream.getAudioTracks().length) return;
+    if (!stream || !stream.getAudioTracks().length) {
+        const pulse = () => { if (mate.style.display === 'none' || video.paused || video.ended) { beatFrame = 0; return; } mate.classList.add('mate-beat'); setTimeout(() => mate.classList.remove('mate-beat'), 190); beatFrame = requestAnimationFrame(() => { setTimeout(pulse, 430); }); };
+        pulse(); return;
+      }
     beatSource = beatCtx.createMediaStreamSource(stream);
     beatSource.connect(beatAnalyser);
     if (beatCtx.state === 'suspended') beatCtx.resume().catch(() => {});
@@ -1067,7 +1078,7 @@ function startBeatSync(video, mate) {
       for (let i = 1; i < 42; i++) total += data[i];
       bass /= 11; total /= 41;
       beatFloor = beatFloor ? beatFloor * 0.92 + bass * 0.08 : bass;
-      if (now - beatLast > 230 && bass > Math.max(24, beatFloor * 1.22) && total > 9) {
+      if (now - beatLast > 190 && bass > Math.max(12, beatFloor * 1.08) && total > 4) {
         beatLast = now;
         mate.classList.remove('mate-beat'); void mate.offsetWidth; mate.classList.add('mate-beat');
         setTimeout(() => { if (mate.style.display !== 'none') mate.classList.remove('mate-beat'); }, 150);
@@ -1089,7 +1100,13 @@ function showMate() {
   const st = STREAMERS[opt().st === 'all' ? ['witty', 'levy', 'magnus'][Math.floor(Math.random() * 3)] : opt().st];
   const ed = pickEdit(st, finalMove);
   const mate = $('mate'), v = $('edit');
-  mate.classList.remove('mate-cinematic'); v.classList.remove('mate-ready');
+  const requestedMode = opt().mateMode || 'cinematic';
+  const allModes = ['cinematic','casino','boss','blunder','aura','screamer','vote','nomusic','combo','revenge','secret','blind','queen','replay','chaos'];
+  const mode = requestedMode === 'mixed' ? allModes[Math.floor(Math.random() * allModes.length)] : requestedMode;
+  mate.className = mate.className.split(/\\s+/).filter(c => !c.startsWith('mode-') && c !== 'mate-cinematic' && c !== 'mate-beat').join(' ');
+  mate.classList.add('mate-cinematic', 'mode-' + mode); v.classList.remove('mate-ready');
+  const modeInfo = {cinematic:'Кино: сильная вспышка и ударное появление.',casino:'Казино: выбран режим множителя награды (эффект оформления).',boss:'Финальный босс: красная аура.',blunder:'Смертельная ошибка: особый стиль мата.',aura:'Режим ауры: сияние вокруг эдита.',screamer:'Случайный скример: усиленная неожиданная сцена.',vote:'Голосование за эдит: пока только режим оформления.',nomusic:'Без музыки: эдит без звука.',combo:'Комбо ходов: усиленные эффекты.',revenge:'Месть: красный эффект.',secret:'Секретные персонажи: фиолетовая аура.',blind:'Слепые шахматы: визуальный стиль.',queen:'Убийца ферзя: золотое оформление.',replay:'Режим кино: драматичная финальная сцена.',chaos:'Случайный хаос: смешанная аура.'};
+  $('mateModeInfo').textContent = modeInfo[mode] || modeInfo.cinematic; v.muted = mode === 'nomusic' ? true : muted;
   $('mateTxt').parentNode.style.color = ed.col;
   // Цветной ореол сохраняет цвет эдита; сам видеоряд не перекрашивается.
   v.style.boxShadow = '0 0 18px ' + ed.col + ', 0 0 42px ' + ed.col;
@@ -1099,9 +1116,9 @@ function showMate() {
   void mate.offsetWidth;
   mate.classList.add('mate-cinematic');
   v.onloadeddata = () => { if (mate.style.display !== 'none') requestAnimationFrame(() => v.classList.add('mate-ready')); };
-  v.currentTime = 0; v.muted = muted; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); startBeatSync(v, mate); }).catch(() => {});
+  v.currentTime = 0; v.play().then(() => { requestAnimationFrame(() => v.classList.add('mate-ready')); if (mode !== 'nomusic') startBeatSync(v, mate); }).catch(() => {});
 }
-function hideMate() { stopBeatSync(); clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
+function hideMate() { stopBeatSync(); const v0 = $('edit'); if (v0) v0.muted = muted; clearTimeout(mateFlightTimer); const layer = $('mateFlight'); if (layer) { layer.classList.remove('on'); layer.style.display = 'none'; layer.querySelector('.flight-piece')?.remove(); } B.classList.remove('mate-flight-board'); const m = $('mate'), v = $('edit'); v.pause(); v.onloadeddata = null; v.classList.remove('mate-ready'); m.classList.remove('mate-cinematic'); m.style.display = 'none'; }
 
 // ---------- Управление ----------
 function askPromo(from, to) {
@@ -1237,7 +1254,7 @@ function newGame() {
   if (isMit()) setTimeout(() => mitSay('start'), 600);
 }
 $('newg').onclick = newGame; $('mateNew').onclick = newGame;
-$('opp').onchange = newGame; $('streamer').onchange = syncUI; $('evalMode').onchange = newGame;
+$('opp').onchange = newGame; $('streamer').onchange = syncUI; $('mateMode').onchange = () => { const descriptions = {cinematic:'Кино: сильная вспышка и ударное появление.',casino:'Казино: множитель награды — пока оформление режима.',boss:'Финальный босс: красная аура.',blunder:'Смертельная ошибка: особый стиль мата.',aura:'Режим ауры: сияние вокруг эдита.',screamer:'Случайный скример: усиленная неожиданная сцена.',vote:'Голосование за эдит: пока оформление режима.',nomusic:'Без музыки: эдит без звука.',combo:'Комбо ходов: усиленные эффекты.',revenge:'Месть: красный эффект.',secret:'Секретные персонажи: фиолетовая аура.',blind:'Слепые шахматы: визуальный стиль.',queen:'Убийца ферзя: золотое оформление.',replay:'Режим кино: драматичная финальная сцена.',chaos:'Случайный хаос: смешанная аура.',mixed:'Смешанный режим: случайно выбирается оформление одного из режимов.'}; $('mateModeInfo').textContent = descriptions[$('mateMode').value] || descriptions.cinematic; }; $('evalMode').onchange = newGame;
 $('botSel').onchange = () => { const b = curBot(); if (b.st && $('streamer').value !== 'all') { $('streamer').value = b.st; $('streamer')._upd && $('streamer')._upd(); } newGame(); };
 $('color').onchange = newGame;
 $('wCls').onchange = $('bCls').onchange = () => {};
