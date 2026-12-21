@@ -24,7 +24,7 @@ body{background:#302e2b;font-family:Arial,Helvetica,sans-serif}
 .game-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#211f1c;border:1px solid #45423c;border-radius:6px;padding:9px 10px;cursor:pointer;text-align:left;color:var(--text);width:100%;transition:border-color .12s,background .12s}.game-row:hover{border-color:#81b64c;background:#292d25}.game-row.selected{border-color:#81b64c;background:#303b29;box-shadow:inset 3px 0 #81b64c}.game-result{font-weight:800;font-size:12px;text-align:center;padding:6px 0;border-radius:4px;background:#3b3935}.game-result.win{color:#a7d978}.game-result.loss{color:#ff8585}.game-main{min-width:0}.game-players{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-details{font-size:10px;color:#aaa69e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game-rating{text-align:right;font-size:11px;color:#d2d0c9;white-space:nowrap}.game-rating strong{display:block;color:#81b64c;font-size:13px}.list-empty{font-size:12px;color:var(--muted);padding:13px;background:#211f1c;border-radius:5px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hero{padding:18px}.hero h2{font-size:29px}}
 \n
-/* Full Chess.com-style layout refresh · v1.2.0.6 */
+/* Full Chess.com-style layout refresh · v1.2.0.7 */
 :root{--bg:#302e2b;--panel:#262421;--panel2:#3b3935;--line:#494640;--green:#81b64c;--green2:#b8df8b;--light:#eeeed2;--dark:#769656}
 body{background:#302e2b;color:#f1f0ed;font-family:Arial,Helvetica,sans-serif}
 .shell{max-width:1440px;padding:14px 18px 40px}
@@ -61,7 +61,7 @@ body{background:#302e2b;color:#f1f0ed;font-family:Arial,Helvetica,sans-serif}
 <div class="shell">
 <header class="top">
   <div class="brand"><div class="logo" aria-label="ChessLens">CL</div><div><h1>ChessLens</h1><p>Разбор шахматных партий</p></div></div>
-  <div class="top-actions"><span class="version">WEB · v1.2.0.6</span><a class="version" href="./">← На главную</a></div>
+  <div class="top-actions"><span class="version">WEB · v1.2.0.7</span><a class="version" href="./">← На главную</a></div>
 </header>
 <section class="hero">
   <div><div class="eyebrow">CHESS.COM GAME REVIEW</div><h2>Разбор твоих партий.</h2><p>Все партии в одном списке, рейтинг соперников, оценка движка и разбор ошибок в интерфейсе, вдохновлённом Chess.com.</p></div>
@@ -112,7 +112,7 @@ body{background:#302e2b;color:#f1f0ed;font-family:Arial,Helvetica,sans-serif}
     </div>
   </section>
 </div>
-<footer class="footer">ChessLens v1.2.0.6 · Stockfish работает в браузере. Не используй движок во время рейтинговой игры.</footer>
+<footer class="footer">ChessLens v1.2.0.7 · Stockfish работает в браузере. Не используй движок во время рейтинговой игры.</footer>
 </div>
 <script type="module">
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -196,21 +196,21 @@ async function createEngine(){
   if(engineInitPromise)return engineInitPromise;
   engineInitPromise=new Promise((resolve,reject)=>{
     let settled=false, worker=null, cdnIndex=0;
-    const cdns=['jsdelivr','unpkg','github'];
+    const cdns=['local'];
     const timeout=setTimeout(()=>{
-      if(!settled){settled=true;if(worker)worker.terminate();reject(new Error('Stockfish не загрузился за 35 секунд. Все источники могли быть заблокированы браузером или расширением.'));}
+      if(!settled){settled=true;if(worker)worker.terminate();reject(new Error('Stockfish не загрузился за 35 секунд. Проверь, что файлы stockfish-19-lite-single.js и stockfish-19-lite.wasm лежат рядом с analyzer.html.'));}
     },35000);
     const fail=(message)=>{
       if(settled)return;
       if(worker){worker.terminate();worker=null;}
       if(cdnIndex<cdns.length){startWorker();return;}
       settled=true;clearTimeout(timeout);
-      reject(new Error('Не удалось загрузить Stockfish ни с одного CDN. '+(message||'Проверь блокировщик рекламы, сетевые ограничения или доступ к CDN.')));
+      reject(new Error('Не удалось запустить локальный Stockfish. '+(message||'Проверь блокировщик рекламы, сетевые ограничения или доступ к CDN.')));
     };
     const startWorker=()=>{
       if(settled)return;
       const cdn=cdns[cdnIndex++];
-      try{worker=new Worker('./stockfish-worker.js?v=1.2.0.6&cdn='+cdn);}
+      try{worker=new Worker('./stockfish-worker.js?v=1.2.0.7&cdn='+cdn);}
       catch(error){fail('Не удалось создать Web Worker: '+(error.message||error));return;}
       engine=worker;
       worker.onerror=(event)=>{fail((event&&event.message)||('Не загрузился CDN '+cdn));};
