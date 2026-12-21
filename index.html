@@ -116,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.0</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.0</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.1</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.1</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -816,12 +816,32 @@ function renderMyEdits() {
   const visible = myEdits.filter(e => (fm === 'all' || e.mate_piece === fm || e.mate_piece === 'any') && (ff === 'all' || e.featured_piece === ff || e.featured_piece === 'any'));
   if (!visible.length) { el.textContent = 'Пока нет эдитов по выбранным фильтрам.'; return; }
   visible.forEach(e => {
-    const d = document.createElement('div'); const n = document.createElement('span');
-    const streamerName = ({witty:'Witty Alien',levy:'GothamChess',magnus:'Магнус Карлсен',custom:'Свой / другой'})[e.streamer] || 'Свой';
-    n.textContent = e.name + ' · ' + streamerName + ' · мат: ' + (PIECE_NAMES[e.mate_piece] || 'Любая') + ' · в эдите: ' + (PIECE_NAMES[e.featured_piece] || 'Любая') + (e.uploader ? ' · ' + e.uploader : '');
-    const x = document.createElement('button'); x.type = 'button'; x.textContent = '▶'; x.title = 'Предпросмотр эдита';
-    x.onclick = () => { const v=$('edit'); v.src=e.url; v.currentTime=0; v.play().catch(()=>{}); };
-    d.append(n, x); el.appendChild(d);
+    const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;margin-bottom:8px';
+    const title = document.createElement('strong');
+    title.textContent = e.name + (e.uploader ? ' · добавил: ' + e.uploader : '');
+    const fields = document.createElement('div'); fields.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%';
+    const makeSelect = (label, value, options) => {
+      const wrap = document.createElement('label'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0;color:#ddd'; wrap.append(document.createTextNode(label));
+      const s = document.createElement('select'); s.style.cssText = 'width:100%;min-width:0;font-size:12px;padding:6px'; options.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}); s.value=value || options[0][0]; wrap.append(s); fields.append(wrap); return s;
+    };
+    const stream = makeSelect('Для какого стримера',e.streamer,[['custom','Свой / другой'],['witty','Witty Alien'],['levy','GothamChess'],['magnus','Магнус Карлсен']]);
+    const mate = makeSelect('Мат поставлен фигурой',e.mate_piece,[['any','Любая фигура'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']]);
+    const featured = makeSelect('Фигура в эдите',e.featured_piece,[['any','Любая / нет'],['p','Пешка'],['n','Конь'],['b','Слон'],['r','Ладья'],['q','Ферзь'],['k','Король']]);
+    const actions = document.createElement('div'); actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    const save = document.createElement('button'); save.type='button'; save.textContent='Сохранить настройки';
+    save.onclick = async () => {
+      const next = {streamer:stream.value,mate_piece:mate.value,featured_piece:featured.value};
+      if (!e.cloud || !e.id) { Object.assign(e,next); $('editCloudStatus').textContent='Настройки изменены только для этого браузера.'; renderMyEdits(); return; }
+      save.disabled=true; save.textContent='Сохраняю…';
+      try {
+        const {error}=await onlineClient.from('shared_edits').update(next).eq('id',e.id);
+        if(error) throw error;
+        Object.assign(e,next); $('editCloudStatus').textContent='Настройки эдита сохранены и будут видны всем игрокам.'; renderMyEdits();
+      } catch(err) { $('editCloudStatus').textContent='Не удалось сохранить. Проверь UPDATE-политику Supabase: '+err.message; save.disabled=false; save.textContent='Повторить сохранение'; }
+    };
+    const preview = document.createElement('button'); preview.type='button'; preview.textContent='▶ Предпросмотр';
+    preview.onclick=()=>{const v=$('edit');v.src=e.url;v.currentTime=0;v.play().catch(()=>{});};
+    actions.append(save,preview); d.append(title,fields,actions); el.appendChild(d);
   });
 }
 async function loadSharedEdits() {
