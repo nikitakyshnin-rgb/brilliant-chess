@@ -181,11 +181,8 @@ async function analyze(){
    setStatus('Анализ хода '+(i+1)+' из '+history.length+'…');
    const pre=await requestBestMove(worker,before.fen(),depth);if(stopRequested)break;
    const post=await requestBestMove(worker,after.fen(),depth);if(stopRequested)break;
+   // UCI scores are from the side-to-move perspective; negate post-move score for the mover.
    let beforeScore=pre.score??0,afterScore=-(post.score??0);
-   // Normalize both evaluations to the player who made the move.
-   if(color==='b'){beforeScore=-beforeScore;afterScore=-afterScore;}
-   let loss=Math.max(0,Math.round((beforeScore-afterScore)*100));
-   if(before.isCheckmate())loss=0;
    const bestSan=uciToSan(before.fen(),pre.best);
    analyses.push({ply:i+1,moveNo:moveNumberAt(i),color,san:move.san,from:move.from,to:move.to,bestSan,loss,beforeScore,afterScore,score:afterScore});
    $('progressBar').style.width=((i+1)/history.length*100)+'%';
