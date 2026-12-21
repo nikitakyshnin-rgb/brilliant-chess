@@ -116,7 +116,7 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.4</span></h1>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.5</span></h1>
 <div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.4</strong></div>
 <div class="wrap">
   <div class="boardbox">
@@ -303,7 +303,7 @@ const EN = {
   'Stockfish готов.': 'Stockfish is ready.', 'Stockfish загружается…': 'Stockfish is loading…',
   'Stockfish не запустился на этом устройстве — играет запасной бот, честная оценка недоступна.': 'Stockfish failed to start on this device — a backup bot plays, real evaluation is unavailable.',
   'Пат. Ничья': 'Stalemate. Draw', 'Ничья': 'Draw', 'Звук: ': 'Sound: ',
-  'Бриллиантовый ход': 'Brilliant', 'Отличный ход': 'Great move', 'Лучший ход': 'Best move', 'Превосходно': 'Excellent', 'Хороший ход': 'Good',
+  'Бриллиантовый ход': 'Brilliant', 'Отличный ход': 'Great move', 'Хитрый ход': 'Tricky move', 'Лучший ход': 'Best move', 'Превосходно': 'Excellent', 'Хороший ход': 'Good',
   'Теоретический ход': 'Book move', 'Вынужденный ход': 'Forced', 'Неточность': 'Inaccuracy', 'Ошибка': 'Mistake', 'Упущенная возможность': 'Miss', 'Зевок': 'Blunder',
   'Эдит Witty Alien': 'Witty Alien edit', 'Эдит GothamChess': 'GothamChess edit', 'Эдит Магнуса Карлсена': 'Magnus Carlsen edit',
   'Против бота': 'Vs a bot', 'Бот': 'Bot', 'Ваш цвет': 'Your color', 'Случайно': 'Random',
@@ -336,6 +336,7 @@ function toggleLang() { lang = lang === 'en' ? 'ru' : 'en'; applyLang(); }
 const CLS = {
   brilliant:  { ru: 'Бриллиантовый ход', sym: '!!', col: '#26c2a3' },
   great_find: { ru: 'Отличный ход',      sym: '!',  col: '#749bbf' },
+  tricky:     { ru: 'Хитрый ход',         sym: '!?', col: '#a855f7' },
   best:       { ru: 'Лучший ход',        sym: '',   col: '#81b64c' },
   excellent:  { ru: 'Превосходно',       sym: '',   col: '#81b64c' },
   good:       { ru: 'Хороший ход',       sym: '',   col: '#95b776' },
@@ -346,7 +347,7 @@ const CLS = {
   missed_win: { ru: 'Упущенная возможность', sym: '?', col: '#ff7769' },
   blunder:    { ru: 'Зевок',             sym: '??', col: '#fa412d' },
 };
-const ic = k => `a/ic/${k}.png`;
+const ic = k => k === 'tricky' ? 'a/ic/tricky.svg' : `a/ic/${k}.png`;
 ['wCls', 'bCls'].forEach(id => {
   const s = document.getElementById(id);
   Object.entries(CLS).forEach(([k, v]) => s.insertAdjacentHTML('beforeend', `<option value="${k}">${v.ru}${v.sym ? ' ' + v.sym : ''}</option>`));
@@ -622,6 +623,22 @@ function isSacrifice(fenAfter, mv) {
   const defended = g2.moves({ verbose: true }).some(m => m.to === mv.to);
   return minAtt < VAL[p] || !defended;
 }
+function isTrickyThreat(fenAfter, mv) {
+  // Look for a non-obvious tactical threat: a hanging sacrifice, a fork, or an attack on valuable material.
+  if (isSacrifice(fenAfter, mv)) return true;
+  try {
+    const parts = fenAfter.split(' ');
+    parts[1] = mv.color; // inspect attacks from the side that just moved
+    parts[3] = '-';
+    const g = new Chess(parts.join(' '));
+    const targets = g.moves({ square: mv.to, verbose: true })
+      .filter(m => m.captured && VAL[m.captured] >= VAL.piece)
+      .map(m => m.to);
+    if (targets.length >= 2) return true; // fork
+    if (targets.length >= 1) return true;  // attacks valuable material
+  } catch (e) {}
+  return false;
+}
 async function classifySF(ply, mv, fenBefore, fenAfter, nLegal) {
   if (nLegal === 1) return 'forced';
   const [a, b] = await Promise.all([analyze(fenBefore), analyze(fenAfter)]);
@@ -638,6 +655,7 @@ async function classifySF(ply, mv, fenBefore, fenAfter, nLegal) {
   const prev = cls[ply - 1];
   if (loss >= 8 && (prev === 'mistake' || prev === 'blunder' || prev === 'missed_win') && wb > 60) return 'missed_win';
   if (isBest) return 'best';
+  if (loss < 10 && isTrickyThreat(fenAfter, mv)) return 'tricky';
   if (loss < 2) return 'excellent';
   if (loss < 5) return 'good';
   if (loss < 10) return 'inaccuracy';
