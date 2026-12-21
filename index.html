@@ -135,9 +135,17 @@ select{display:none!important}
         <select id="opp">
           <option value="bot">Против бота</option>
           <option value="pvp">Вдвоём на одном телефоне</option>
+          <option value="online">Онлайн с другом</option>
           <option value="test-k">Тест: против бота с одним королём</option>
         </select>
       </label>
+      <div class="panel" id="onlinePanel" style="display:none;margin:8px 0;padding:10px">
+        <h3>Онлайн-игра</h3>
+        <button type="button" class="g" id="createRoom">Создать комнату</button>
+        <label class="f">Код комнаты<input id="roomCodeInput" maxlength="8" autocomplete="off" placeholder="Например, A1B2C3"></label>
+        <button type="button" id="joinRoom">Войти в комнату</button>
+        <div id="onlineStatus" role="status" style="font-size:13px;margin-top:8px">Создай комнату или введи код друга.</div>
+      </div>
       <label class="f" id="lvlBox">Бот
         <select id="botSel"></select>
       </label>
@@ -217,7 +225,45 @@ select{display:none!important}
 <script src="chess.js"></script>
 <script src="sfsrc.js"></script>
 <script src="store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ---------- Онлайн-игра Supabase ----------
+const SUPABASE_URL = 'https://mjfklzrneqtfacluuxpf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_wc28anhVRQYsmRk-E_pvpg_3k7lpoaZ';
+const onlineClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let onlineRoomCode = null, onlineColor = null, onlineChannel = null, applyingRemote = false;
+const playerId = (() => { let id = localStorage.getItem('bc_online_player'); if (!id) { id = 'p-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('bc_online_player', id); } return id; })();
+function onlineStatus(msg) { const el = document.getElementById('onlineStatus'); if (el) el.textContent = msg; }
+function cleanRoomCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+function stopOnline() { if (onlineChannel && onlineClient) onlineClient.removeChannel(onlineChannel); onlineChannel = null; onlineRoomCode = null; onlineColor = null; }
+async function makeOnlineRoom() {
+  if (!onlineClient) return onlineStatus('Supabase не загрузился. Обнови страницу.');
+  stopOnline(); const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const color = $('color').value === 'b' ? 'b' : 'w';
+  const row = { code, fen: new Chess().fen(), moves: [], white_player: color === 'w' ? playerId : null, black_player: color === 'b' ? playerId : null, status: 'waiting' };
+  const { error } = await onlineClient.from('chess_rooms').insert(row);
+  if (error) return onlineStatus('Ошибка создания комнаты: ' + error.message);
+  onlineRoomCode = code; onlineColor = color; $('roomCodeInput').value = code; game.reset(); cls = []; flipped = color === 'b'; render(); subscribeOnline(code);
+  onlineStatus('Комната ' + code + ' создана. Отправь код другу. Ты играешь ' + (color === 'w' ? 'белыми.' : 'чёрными.'));
+}
+async function joinOnlineRoom() {
+  if (!onlineClient) return onlineStatus('Supabase не загрузился. Обнови страницу.');
+  const code = cleanRoomCode($('roomCodeInput').value); if (!code) return onlineStatus('Введи код комнаты.'); stopOnline();
+  const { data, error } = await onlineClient.from('chess_rooms').select('*').eq('code', code).maybeSingle();
+  if (error || !data) return onlineStatus('Комната не найдена: проверь код и SQL-настройки.');
+  if (data.white_player === playerId) onlineColor = 'w'; else if (data.black_player === playerId) onlineColor = 'b'; else if (!data.white_player) onlineColor = 'w'; else if (!data.black_player) onlineColor = 'b'; else return onlineStatus('В комнате уже два игрока.');
+  const patch = onlineColor === 'w' ? { white_player: playerId, status: 'playing' } : { black_player: playerId, status: 'playing' };
+  const { error: e2 } = await onlineClient.from('chess_rooms').update(patch).eq('code', code); if (e2) return onlineStatus('Ошибка входа: ' + e2.message);
+  onlineRoomCode = code; $('color').value = onlineColor; $('color')._upd && $('color')._upd(); loadOnlinePosition(data.moves || []); flipped = onlineColor === 'b'; render(); subscribeOnline(code);
+  onlineStatus('Ты в комнате ' + code + '. Ты играешь ' + (onlineColor === 'w' ? 'белыми.' : 'чёрными.'));
+}
+function loadOnlinePosition(moves) { applyingRemote = true; game.reset(); cls = []; (moves || []).forEach(san => { try { if (!game.move(san)) throw new Error('invalid move'); } catch(e) { game.reset(); } }); applyingRemote = false; render(); }
+function subscribeOnline(code) {
+  if (onlineChannel && onlineClient) onlineClient.removeChannel(onlineChannel);
+  onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new && !applyingRemote) loadOnlinePosition(payload.new.moves || []); }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
+}
+async function publishOnlineMove() { if (!onlineClient || !onlineRoomCode || applyingRemote) return; const { error } = await onlineClient.from('chess_rooms').update({ fen: game.fen(), moves: game.history(), status: game.game_over() ? 'finished' : 'playing', updated_at: new Date().toISOString() }).eq('code', onlineRoomCode); if (error) onlineStatus('Ошибка отправки хода: ' + error.message); }
+$('createRoom').addEventListener('click', makeOnlineRoom); $('joinRoom').addEventListener('click', joinOnlineRoom);
 // ---------- Языки ----------
 let lang = 'ru';
 const EN = {
@@ -763,10 +809,12 @@ function pickEdit(st) {
 
 // ---------- Ход ----------
 function doMove(m) {
+  if (opt().opp === 'online' && (!onlineRoomCode || game.turn() !== onlineColor)) return false;
   const fenBefore = game.fen(); const nLegal = game.moves().length;
   const r = game.move(m); if (!r) return false;
   if (dailyPuzzleActive) { if (r.from === 'g6' && r.to === 'g7' && game.in_checkmate()) { $('dailyPuzzleInfo').textContent='🎉 Верно! Красивый мат. Нажми «Задача дня», чтобы сыграть задачу ещё раз.'; } else if (!game.in_checkmate()) { $('dailyPuzzleInfo').textContent='Это не мат. Попробуй другой ход!'; game.undo(); render(); return false; } else { $('dailyPuzzleInfo').textContent='Мат найден!'; } }
   const ply = game.history().length - 1; const g = gen; const fenAfter = game.fen();
+  if (opt().opp === 'online' && !applyingRemote) publishOnlineMove();
   sel = null; legal = []; marks.clear(); arrows.clear();
   if (game.in_checkmate()) play(S.end);
   else if (game.in_check()) play(S.check);
@@ -789,9 +837,9 @@ function doMove(m) {
   if (isMit() && game.in_checkmate()) mitSay(r.color === humanColor() ? 'lose' : 'win');
   render();
   if (game.in_checkmate()) { if (!dailyPuzzleActive) { const lastMove = game.history({verbose:true}).slice(-1)[0]; const won = lastMove && lastMove.color === humanColor(); recordGameResult(won ? 'wins' : 'losses'); } premove = null; setTimeout(() => { const last = game.history({ verbose: true }).slice(-1)[0]; if (last && game.in_checkmate()) playMateFlight(last); }, 250); return true; }
-  if (premove && o.opp !== 'pvp' && r.color !== humanColor()) tryPremove();
+  if (premove && o.opp !== 'pvp' && o.opp !== 'online' && r.color !== humanColor()) tryPremove();
   if (game.game_over()) { if (!dailyPuzzleActive) recordGameResult('draws'); setTimeout(() => alert(T(game.in_stalemate() ? 'Пат. Ничья' : 'Ничья')), 500); return true; }
-  if (o.opp !== 'pvp' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
+  if (o.opp !== 'pvp' && o.opp !== 'online' && game.turn() !== humanColor()) { busy = true; setTimeout(botMove, o.ev === 'fixed' ? 700 : 300); }
   return true;
 }
 
@@ -973,11 +1021,13 @@ window.addEventListener('pointerup', e => {
 function syncUI() {
   const o = opt();
   $('fixedBox').classList.toggle('hide', o.ev !== 'fixed');
-  $('lvlBox').classList.toggle('hide', o.opp === 'pvp'); $('colBox').classList.toggle('hide', o.opp !== 'bot');
+  $('onlinePanel').style.display = o.opp === 'online' ? 'block' : 'none';
+  $('lvlBox').classList.toggle('hide', o.opp === 'pvp' || o.opp === 'online'); $('colBox').classList.toggle('hide', o.opp !== 'bot' && o.opp !== 'online');
   $('scrBox').classList.toggle('hide', o.st === 'magnus');
   $('evalbar').style.display = o.ev === 'sf' ? 'block' : 'none';
 }
 function newGame() {
+  if (opt().opp !== 'online') stopOnline();
   dailyPuzzleActive = false; resultRecorded = false; $('dailyPuzzleInfo').textContent='Реши задачу на мат в один ход.';
   hideMate(); gen++; game.reset(); startFen = null;
   if (opt().opp === 'test-k') { startFen = '4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1'; game.load(startFen); } sel = null; legal = []; cls = []; busy = false;
