@@ -6,7 +6,7 @@
 <link rel="icon" href="a/ic/brilliant.png">
 <title>Бриллиантовые шахматы</title>
 <style>
-/* v2.0.1: online multiplayer with Supabase; skip per-move engine analysis online */
+/* v2.0.2: nickname display and prevent Stockfish analysis queue in online games */
 #board.brilliant-glow{animation:brilliantAura 1.25s ease-out;box-shadow:inset 0 0 0 4px #48d8ff,0 0 18px 7px rgba(72,216,255,.9),0 0 42px rgba(72,216,255,.5)}
 @keyframes brilliantAura{0%{filter:brightness(1.8) saturate(1.8)}45%{filter:brightness(1.35) saturate(1.6)}100%{filter:brightness(1) saturate(1)}}
 #dailyPuzzleInfo{font-size:13px;color:#d8d6d2;line-height:1.45;margin-top:7px}
@@ -116,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.1</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.1</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.2</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.2</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -131,6 +131,9 @@ select{display:none!important}
     <div class="panel">
       <h3>Игра</h3>
       <button type="button" id="dailyPuzzle" class="g">♟ Задача дня</button><div id="dailyPuzzleInfo">Реши задачу на мат в один ход.</div>
+      <label class="f">Ваш ник
+        <input id="playerNick" maxlength="20" autocomplete="nickname" placeholder="Например, Никита">
+      </label>
       <label class="f">Соперник
         <select id="opp">
           <option value="bot">Против бота</option>
@@ -344,6 +347,10 @@ let gen = 0;           // номер партии, чтобы игнориров
 const $ = id => document.getElementById(id);
 $('createRoom').addEventListener('click', makeOnlineRoom); $('joinRoom').addEventListener('click', joinOnlineRoom);
 const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value });
+function playerNick() { return (localStorage.getItem('bc_player_nick') || '').trim() || 'Вы'; }
+const nickInput = $('playerNick');
+nickInput.value = localStorage.getItem('bc_player_nick') || '';
+nickInput.addEventListener('input', () => { const nick = nickInput.value.trim().slice(0,20); try { localStorage.setItem('bc_player_nick', nick); } catch(e) {} if (game) render(); });
 
 // ---------- Звук ----------
 // Звуки: Web Audio (мгновенно и без блокировок), если не вышло — обычный <audio>
@@ -671,7 +678,7 @@ function render() {
   }
   const o = opt(); const topColor = flipped ? 'w' : 'b', botColor = flipped ? 'b' : 'w';
   const isBot = c => o.opp !== 'pvp' && c !== humanColor();
-  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? T('Вы') : curBot().name;
+  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? playerNick() : curBot().name;
   $('nTop').textContent = nameOf(topColor); $('nBot').textContent = nameOf(botColor);
   const setAv = (id, c) => { const im = $(id); if (isBot(c)) { im.src = curBot().av; im.style.cssText = 'width:30px;height:30px;border-radius:4px;object-fit:cover;' + (curBot().avStyle || ''); } else { im.src = `a/${c}k.png`; im.style.cssText = ''; } };
   setAv('avTop', topColor); setAv('avBot', botColor);
@@ -736,7 +743,7 @@ function recordGameResult(result){if(resultRecorded)return;resultRecorded=true;c
 $('dailyPuzzle').onclick = () => { dailyPuzzleActive=true; resultRecorded=false; hideMate(); gen++; game.load('7k/8/5KQ1/8/8/8/8/8 w - - 0 1'); startFen=game.fen(); humanCol='w'; flipped=false; cls=[];acc=[];sel=null;legal=[];busy=false;marks.clear();arrows.clear();$('dailyPuzzleInfo').textContent='Задача дня: найди мат в один ход. Подсказка: проверь шахи ферзём.';render(); };
 
 function trackAcc(ply, mv, fb, fa) {
-  if (engineOK === false) return;
+  if (engineOK === false || opt().opp === 'online') return;
   const g = gen;
   Promise.all([analyze(fb), analyze(fa)]).then(([a, b]) => {
     if (g !== gen || a.none || b.none) return;
