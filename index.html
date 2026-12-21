@@ -632,7 +632,7 @@ function isTrickyThreat(fenAfter, mv) {
     parts[3] = '-';
     const g = new Chess(parts.join(' '));
     const targets = g.moves({ square: mv.to, verbose: true })
-      .filter(m => m.captured && VAL[m.captured] >= VAL.piece)
+      .filter(m => m.captured && VAL[m.captured] >= VAL[mv.promotion || mv.piece])
       .map(m => m.to);
     if (targets.length >= 2) return true; // fork
     if (targets.length >= 1) return true;  // attacks valuable material
