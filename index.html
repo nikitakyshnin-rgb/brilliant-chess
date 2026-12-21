@@ -116,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.3</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.3</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.4</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.4</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -234,7 +234,7 @@ select{display:none!important}
 const SUPABASE_URL = 'https://mjfklzrneqtfacluuxpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_wc28anhVRQYsmRk-E_pvpg_3k7lpoaZ';
 const onlineClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-let onlineRoomCode = null, onlineColor = null, onlineChannel = null, applyingRemote = false;
+let onlineRoomCode = null, onlineColor = null, onlineChannel = null, applyingRemote = false, onlineNames = { w: '', b: '' };
 const playerId = (() => { let id = localStorage.getItem('bc_online_player'); if (!id) { id = 'p-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('bc_online_player', id); } return id; })();
 function onlineStatus(msg) { const el = document.getElementById('onlineStatus'); if (el) el.textContent = msg; }
 function cleanRoomCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
@@ -243,7 +243,7 @@ async function makeOnlineRoom() {
   if (!onlineClient) return onlineStatus('Supabase не загрузился. Обнови страницу.');
   stopOnline(); const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   const color = $('color').value === 'b' ? 'b' : 'w';
-  const row = { code, fen: new Chess().fen(), moves: [], white_player: color === 'w' ? playerId : null, black_player: color === 'b' ? playerId : null, status: 'waiting' };
+  const nick = playerNick(); onlineNames = { w: color === 'w' ? nick : '', b: color === 'b' ? nick : '' }; const row = { code, fen: new Chess().fen(), moves: [], white_player: color === 'w' ? playerId : null, black_player: color === 'b' ? playerId : null, white_name: color === 'w' ? nick : null, black_name: color === 'b' ? nick : null, status: 'waiting' };
   const { error } = await onlineClient.from('chess_rooms').insert(row);
   if (error) return onlineStatus('Ошибка создания комнаты: ' + error.message);
   onlineRoomCode = code; onlineColor = color; $('roomCodeInput').value = code; game.reset(); cls = []; flipped = color === 'b'; render(); subscribeOnline(code);
@@ -263,7 +263,7 @@ async function joinOnlineRoom() {
 function loadOnlinePosition(moves) { applyingRemote = true; game.reset(); cls = []; (moves || []).forEach(san => { try { if (!game.move(san)) throw new Error('invalid move'); } catch(e) { game.reset(); } }); applyingRemote = false; render(); }
 function subscribeOnline(code) {
   if (onlineChannel && onlineClient) onlineClient.removeChannel(onlineChannel);
-  onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new && !applyingRemote) loadOnlinePosition(payload.new.moves || []); }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
+  onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new) { onlineNames = { w: payload.new.white_name || onlineNames.w || '', b: payload.new.black_name || onlineNames.b || '' }; if (!applyingRemote) loadOnlinePosition(payload.new.moves || []); else render(); } }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
 }
 async function publishOnlineMove() { if (!onlineClient || !onlineRoomCode || applyingRemote) return; const { error } = await onlineClient.from('chess_rooms').update({ fen: game.fen(), moves: game.history(), status: game.game_over() ? 'finished' : 'playing', updated_at: new Date().toISOString() }).eq('code', onlineRoomCode); if (error) onlineStatus('Ошибка отправки хода: ' + error.message); }
 
@@ -635,7 +635,7 @@ function sqXY(sq) { const f = files.indexOf(sq[0]), r = +sq[1] - 1; return flipp
 function xyToSq(x, y) { return flipped ? files[7 - x] + (y + 1) : files[x] + (8 - y); }
 let startFen = null;
 let humanCol = 'w';
-function humanColor() { return opt().opp === 'pvp' ? 'w' : humanCol; }
+function humanColor() { return opt().opp === 'online' ? (onlineColor || 'w') : opt().opp === 'pvp' ? 'w' : humanCol; }
 const isMit = () => opt().opp !== 'pvp' && ['mittens', 'mitens'].includes(opt().bot);
 function isHumanTurn() { return opt().opp === 'pvp' || game.turn() === humanColor(); }
 function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
@@ -677,8 +677,8 @@ function render() {
     B.appendChild(b);
   }
   const o = opt(); const topColor = flipped ? 'w' : 'b', botColor = flipped ? 'b' : 'w';
-  const isBot = c => o.opp !== 'pvp' && c !== humanColor();
-  const nameOf = c => o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? playerNick() : curBot().name;
+  const isBot = c => o.opp !== 'pvp' && o.opp !== 'online' && c !== humanColor();
+  const nameOf = c => o.opp === 'online' ? (onlineNames[c] || (c === onlineColor ? playerNick() : 'Соперник')) : o.opp === 'pvp' ? T(c === 'w' ? 'Белые' : 'Чёрные') : !isBot(c) ? playerNick() : curBot().name;
   $('nTop').textContent = nameOf(topColor); $('nBot').textContent = nameOf(botColor);
   const setAv = (id, c) => { const im = $(id); if (isBot(c)) { im.src = curBot().av; im.style.cssText = 'width:30px;height:30px;border-radius:4px;object-fit:cover;' + (curBot().avStyle || ''); } else { im.src = `a/${c}k.png`; im.style.cssText = ''; } };
   setAv('avTop', topColor); setAv('avBot', botColor);
