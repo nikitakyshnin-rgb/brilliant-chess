@@ -263,7 +263,7 @@ function subscribeOnline(code) {
   onlineChannel = onlineClient.channel('chess-room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_rooms', filter: 'code=eq.' + code }, payload => { if (payload.new && !applyingRemote) loadOnlinePosition(payload.new.moves || []); }).subscribe(status => { if (status === 'SUBSCRIBED') onlineStatus('Подключено! Код комнаты: ' + code); });
 }
 async function publishOnlineMove() { if (!onlineClient || !onlineRoomCode || applyingRemote) return; const { error } = await onlineClient.from('chess_rooms').update({ fen: game.fen(), moves: game.history(), status: game.game_over() ? 'finished' : 'playing', updated_at: new Date().toISOString() }).eq('code', onlineRoomCode); if (error) onlineStatus('Ошибка отправки хода: ' + error.message); }
-$('createRoom').addEventListener('click', makeOnlineRoom); $('joinRoom').addEventListener('click', joinOnlineRoom);
+
 // ---------- Языки ----------
 let lang = 'ru';
 const EN = {
@@ -342,6 +342,7 @@ let flipped = false, sel = null, legal = [], muted = false, busy = false;
 let cls = [];          // классификация каждого полухода (или null — ещё считается)
 let gen = 0;           // номер партии, чтобы игнорировать старые ответы движка
 const $ = id => document.getElementById(id);
+$('createRoom').addEventListener('click', makeOnlineRoom); $('joinRoom').addEventListener('click', joinOnlineRoom);
 const opt = () => ({ opp: $('opp').value, ev: $('evalMode').value, w: $('wCls').value, b: $('bCls').value, scr: $('scrMode').value, st: $('streamer').value, editSrc: $('editSrc').value, bot: $('botSel').value, color: $('color').value });
 
 // ---------- Звук ----------
