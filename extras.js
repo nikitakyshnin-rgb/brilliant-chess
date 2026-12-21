@@ -260,7 +260,7 @@ function drawGraph(data) {
 });
 
 // ---------- интерфейс ----------
-const btn = document.createElement('button'); btn.id = 'bxb'; btn.innerHTML = '<img src="a/ic/brilliant.png" alt="">'; document.body.appendChild(btn);
+// Плавающая кнопка «!!» скрыта по запросу; панель остаётся в коде.
 const panel = document.createElement('div'); panel.id = 'bxp'; document.body.appendChild(panel);
 const tEl = document.createElement('div'); tEl.id = 'bxt'; document.body.appendChild(tEl);
 const fin = document.createElement('input'); fin.type = 'file'; fin.multiple = true; fin.style.display = 'none'; document.body.appendChild(fin);
