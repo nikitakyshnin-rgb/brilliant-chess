@@ -1,25 +1,10 @@
-/* ChessLens Stockfish worker bootstrap. Stockfish.js is GPL-3.0. */
-const params = new URL(self.location.href).searchParams;
-const requested = params.get('cdn') || 'jsdelivr';
-const sources = {
-  jsdelivr: {
-    base: 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/',
-    script: 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/stockfish-19-lite-single.js'
-  },
-  unpkg: {
-    base: 'https://unpkg.com/stockfish@19.0.2/',
-    script: 'https://unpkg.com/stockfish@19.0.2/stockfish-19-lite-single.js'
-  },
-  github: {
-    base: 'https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/',
-    script: 'https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite-single.js'
-  }
-};
-const source = sources[requested] || sources.jsdelivr;
+/* ChessLens local Stockfish worker. Stockfish.js 19 is GPL-3.0. */
 self.Module = self.Module || {};
-self.Module.locateFile = function(path) { return source.base + path; };
+self.Module.locateFile = function(path) {
+  return new URL('./stockfish-19-lite.wasm', self.location.href).href;
+};
 try {
-  importScripts(source.script);
+  importScripts('./stockfish-19-lite-single.js');
 } catch (error) {
-  self.postMessage('ENGINE_LOAD_ERROR:Не удалось загрузить Stockfish из источника ' + requested + '. ' + ((error && error.message) || String(error)));
+  self.postMessage('ENGINE_LOAD_ERROR:Не удалось загрузить локальный файл stockfish-19-lite-single.js. ' + ((error && error.message) || String(error)));
 }
