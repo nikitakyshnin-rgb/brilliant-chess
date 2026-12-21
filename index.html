@@ -10,6 +10,8 @@
 #board.brilliant-glow{animation:brilliantAura 1.25s ease-out;box-shadow:inset 0 0 0 4px #48d8ff,0 0 18px 7px rgba(72,216,255,.9),0 0 42px rgba(72,216,255,.5)}
 @keyframes brilliantAura{0%{filter:brightness(1.8) saturate(1.8)}45%{filter:brightness(1.35) saturate(1.6)}100%{filter:brightness(1) saturate(1)}}
 #dailyPuzzleInfo{font-size:13px;color:#d8d6d2;line-height:1.45;margin-top:7px}
+.analyzer-launch{width:min(100%,1000px);margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;background:linear-gradient(115deg,#263d2b,#262421 72%);border:1px solid #547d43;border-radius:10px;box-shadow:0 5px 18px rgba(0,0,0,.18)}
+.analyzer-launch-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.analyzer-launch-title{font-size:15px;font-weight:800;color:#f5f5f5}.analyzer-launch-desc{font-size:12px;line-height:1.4;color:#c8d3c2}.analyzer-launch-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:7px;background:#81b64c;color:#fff;text-decoration:none;font-size:14px;font-weight:800;box-shadow:0 3px 0 #45753c;transition:filter .15s,transform .15s}.analyzer-launch-btn:hover{filter:brightness(1.08)}.analyzer-launch-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #45753c}@media(max-width:480px){.analyzer-launch{align-items:stretch;flex-direction:column;gap:9px;padding:11px}.analyzer-launch-btn{width:100%}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#302e2b;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px;user-select:none}
 h1{font-size:20px;margin:4px 0 8px;display:flex;align-items:center;gap:8px}
@@ -124,8 +126,9 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.8.1</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.8.1</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.1.9</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.1.9</strong></div>
+<div class="analyzer-launch" aria-label="Анализатор партий"><div class="analyzer-launch-copy"><div class="analyzer-launch-title">Анализатор шахматных партий</div><div class="analyzer-launch-desc">Загрузи PGN или вставь запись партии и найди лучшие ходы вместе со Stockfish.</div></div><a class="analyzer-launch-btn" href="analyzer.html">Открыть анализатор →</a></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -292,7 +295,7 @@ async function publishOnlineMove() { if (!onlineClient || !onlineRoomCode || app
 // ---------- Языки ----------
 let lang = 'ru';
 const EN = {
-  'Бриллиантовые шахматы': 'Brilliant Chess', 'Игра': 'Game', 'Соперник': 'Opponent',
+  'Бриллиантовые шахматы': 'Brilliant Chess', 'Анализатор шахматных партий': 'Chess Game Analyzer', 'Загрузи PGN или вставь запись партии и найди лучшие ходы вместе со Stockfish.': 'Upload a PGN or paste a game to find the best moves with Stockfish.', 'Открыть анализатор →': 'Open Analyzer →', 'Игра': 'Game', 'Соперник': 'Opponent',
   'Против Stockfish (вы белые)': 'Vs Stockfish (you are White)', 'Против Stockfish (вы чёрные)': 'Vs Stockfish (you are Black)',
   'Вдвоём на одном телефоне': 'Two players, one device', 'Тест: против бота с одним королём': 'Test: vs a bot with only a king',
   'Сила Stockfish': 'Stockfish strength', '1 — новичок': '1 — beginner', '3 — любитель': '3 — amateur', '5 — клубный': '5 — club player',
