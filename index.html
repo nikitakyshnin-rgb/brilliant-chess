@@ -79,15 +79,15 @@ select{background:#3c3a37;color:#fff;border:0;border-radius:6px;padding:9px;font
 @media(prefers-reduced-motion:reduce){#mate:before,#mate:after,#mate .t,#mate.mate-cinematic video.mate-ready,.sq.mate-last{animation:none!important}#mate video{transition:none!important}}
 #mate .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #mateFlight{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:radial-gradient(circle at center,rgba(0,0,0,.12),rgba(0,0,0,.88) 72%);perspective:900px}
-#mateFlight.on{display:flex;animation:flightBackdrop 1.55s ease both}
-#mateFlight .flight-piece{position:fixed;width:12.5vw;height:12.5vw;max-width:90px;max-height:90px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 12px rgba(255,255,255,.8)) drop-shadow(0 0 30px rgba(38,194,163,.9));will-change:transform,opacity}
-#mateFlight .flight-ring{position:absolute;width:18vmin;height:18vmin;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 30px rgba(38,194,163,.8),inset 0 0 24px rgba(38,194,163,.5);animation:flightRing 1.2s ease-out both}
-#mateFlight .flight-label{position:absolute;bottom:13%;font-size:clamp(16px,4vw,25px);font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 0 18px #26c2a3;opacity:0;animation:flightLabel .7s ease .55s both}
+#mateFlight.on{display:flex;animation:flightBackdrop 3.15s ease both}
+#mateFlight .flight-piece{position:fixed;width:12.5vw;height:12.5vw;max-width:90px;max-height:90px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 42px #26c2a3) drop-shadow(0 0 80px #26c2a3);will-change:transform,opacity}
+#mateFlight .flight-ring{position:absolute;width:18vmin;height:18vmin;border:3px solid #fff;border-radius:50%;box-shadow:0 0 45px #26c2a3,inset 0 0 38px #26c2a3;animation:flightRing 2.4s cubic-bezier(.12,.8,.18,1) both}
+#mateFlight .flight-label{position:absolute;bottom:13%;font-size:clamp(20px,6vw,36px);font-weight:1000;letter-spacing:.2em;color:#fff;text-shadow:0 0 18px #26c2a3,0 0 42px #26c2a3,0 0 75px #fff;opacity:0;animation:flightLabel 1.35s ease 1.1s both}
 #board{transition:filter .35s ease,transform .35s ease}
 #board.mate-flight-board{filter:brightness(.5) saturate(.8);transform:scale(1.025)}
-@keyframes flightBackdrop{0%{opacity:0}18%{opacity:1}82%{opacity:1}100%{opacity:0}}
-@keyframes flightRing{0%{transform:scale(.15);opacity:0}28%{opacity:1}100%{transform:scale(2.4);opacity:0}}
-@keyframes flightLabel{0%{opacity:0;transform:translateY(12px);letter-spacing:.4em}35%{opacity:1}100%{opacity:0;transform:translateY(-8px);letter-spacing:.18em}}
+@keyframes flightBackdrop{0%{opacity:0;filter:brightness(1)}12%{opacity:1;filter:brightness(1.7)}22%{filter:brightness(.65)}34%{filter:brightness(1.45)}48%{filter:brightness(.8)}62%{filter:brightness(1.8)}82%{opacity:1;filter:brightness(1.15)}100%{opacity:0;filter:brightness(1)}}
+@keyframes flightRing{0%{transform:scale(.08) rotate(0);opacity:0}18%{opacity:1}55%{transform:scale(1.45) rotate(150deg);opacity:.95}100%{transform:scale(4.5) rotate(300deg);opacity:0}}
+@keyframes flightLabel{0%{opacity:0;transform:translateY(28px) scale(.5);letter-spacing:.65em}25%{opacity:1;transform:translateY(0) scale(1.18)}45%{transform:translateY(-3px) scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-25px) scale(1.3);letter-spacing:.12em}}
 @media(prefers-reduced-motion:reduce){#mateFlight.on,#mateFlight .flight-ring,#mateFlight .flight-label{animation-duration:.01ms!important}}
 
 #start{position:fixed;inset:0;background:rgba(20,19,18,.96);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
@@ -116,8 +116,8 @@ select{display:none!important}
 </head>
 <script src="extras.js"></script>
 <body>
-<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.6</span></h1>
-<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.6</strong></div>
+<h1><img src="a/ic/brilliant.png" alt=""><span>Бриллиантовые шахматы</span><button id="langBtn" type="button" style="margin-left:8px;padding:6px 10px;font-size:13px">EN</button><span id="siteVersion" title="Версия сайта" style="font-size:11px;font-weight:600;color:#c8c6c2;background:#3c3a37;border:1px solid #5a5754;border-radius:12px;padding:4px 7px;white-space:nowrap">v2.0.7</span></h1>
+<div id="versionNotice" style="font-size:12px;color:#d8d6d2;background:#3c3a37;border:1px solid #6b6863;border-radius:6px;padding:5px 10px;margin:0 0 8px;letter-spacing:.3px">ВЕРСИЯ САЙТА: <strong>v2.0.7</strong></div>
 <div class="wrap">
   <div class="boardbox">
     <div class="player" id="pTop"><div class="av"><img id="avTop" src="a/bk.png" alt=""></div><span class="name" id="nTop">Stockfish</span><span class="elo" id="eTop"></span><span class="think" id="tTop"></span><div class="bubble" id="bubTop"></div></div>
@@ -885,11 +885,12 @@ function playMateFlight(finalMove) {
   void layer.offsetWidth;
   layer.classList.add('on');
   const anim = piece.animate([
-    { transform:'translate(0px,0px) scale(.35) rotate(-24deg)', opacity:0, filter:'brightness(1)' },
-    { transform:`translate(${dx1 * .45}px,${dy1 * .45}px) scale(1.05) rotate(10deg)`, opacity:1, filter:'brightness(1.3)', offset:.28 },
-    { transform:`translate(${dx1}px,${dy1}px) scale(1.65) rotate(-12deg)`, opacity:1, filter:'brightness(1.8)', offset:.48 },
-    { transform:`translate(${dx2}px,${dy2}px) scale(9) rotate(18deg)`, opacity:1, filter:'brightness(2.4) saturate(1.8)' }
-  ], { duration:2300, easing:'cubic-bezier(.12,.8,.18,1)', fill:'forwards' });
+    { transform:'translate(0px,0px) scale(.2) rotate(-50deg)', opacity:0, filter:'brightness(1)' },
+    { transform:`translate(${dx1 * .25}px,${dy1 * .25}px) scale(.8) rotate(28deg)`, opacity:1, filter:'brightness(1.8)', offset:.18 },
+    { transform:`translate(${dx1 * .6}px,${dy1 * .6}px) scale(1.25) rotate(-24deg)`, opacity:1, filter:'brightness(2.4) saturate(2)', offset:.34 },
+    { transform:`translate(${dx1}px,${dy1}px) scale(1.9) rotate(16deg)`, opacity:1, filter:'brightness(2.8) saturate(2.5)', offset:.48 },
+    { transform:`translate(${dx2}px,${dy2}px) scale(13) rotate(35deg)`, opacity:1, filter:'brightness(4) saturate(3)' }
+  ], { duration:3150, easing:'cubic-bezier(.12,.8,.18,1)', fill:'forwards' });
   clearTimeout(mateFlightTimer);
   mateFlightTimer = setTimeout(() => {
     anim.cancel();
@@ -898,7 +899,7 @@ function playMateFlight(finalMove) {
     layer.style.display = 'none';
     B.classList.remove('mate-flight-board');
     showMate();
-  }, 2310);
+  }, 3160);
 }
 function showMate() {
   const winner = game.turn() === 'w' ? 'Чёрные' : 'Белые';
